@@ -71,3 +71,10 @@ gem "ruby_llm", "~> 2.2"
 gem "neighbor", "~> 1.2"
 
 gem "minitest-mock", "~> 5.27", group: :test
+
+# Módulos do app (um por pasta em packs/)
+gem "shared", path: "packs/shared"
+gem "catalog", path: "packs/catalog"
+gem "knowledge", path: "packs/knowledge"
+gem "assistant", path: "packs/assistant"
+gem "analytics", path: "packs/analytics"

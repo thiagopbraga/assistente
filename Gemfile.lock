@@ -1,3 +1,32 @@
+PATH
+  remote: packs/analytics
+  specs:
+    analytics (0.1.0)
+      rails (>= 8.0)
+
+PATH
+  remote: packs/assistant
+  specs:
+    assistant (0.1.0)
+      rails (>= 8.0)
+
+PATH
+  remote: packs/catalog
+  specs:
+    catalog (0.1.0)
+      rails (>= 8.0)
+
+PATH
+  remote: packs/knowledge
+  specs:
+    knowledge (0.1.0)
+      rails (>= 8.0)
+
+PATH
+  remote: packs/shared
+  specs:
+    shared (0.1.0)
+
 GEM
   remote: https://rubygems.org/
   specs:
@@ -426,15 +455,19 @@ PLATFORMS
   x86_64-linux-musl
 
 DEPENDENCIES
+  analytics!
+  assistant!
   bootsnap
   brakeman
   bundler-audit
   capybara
+  catalog!
   debug
   image_processing (~> 1.2)
   importmap-rails
   jbuilder
   kamal
+  knowledge!
   minitest-mock (~> 5.27)
   neighbor (~> 1.2)
   pg (~> 1.1)
@@ -444,6 +477,7 @@ DEPENDENCIES
   rubocop-rails-omakase
   ruby_llm (~> 2.2)
   selenium-webdriver
+  shared!
   solid_cable
   solid_cache
   solid_queue
