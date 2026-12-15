@@ -1,0 +1,36 @@
+# Conjunto de ouro da busca: perguntas com a aula que as responde.
+# expected: título exato da aula; sem expected = pergunta fora do curso (o certo é não achar nada).
+# Escreva perguntas do jeito que um aluno escreveria, inclusive com outras palavras.
+- question: O que é convenção sobre configuração?
+  expected: O que é o Rails e como um app é organizado
+- question: Como eu subo o servidor em desenvolvimento?
+  expected: O que é o Rails e como um app é organizado
+- question: Como o Rails decide qual controller chamar para uma URL?
+  expected: Rotas e controllers
+- question: Quais rotas o resources cria?
+  expected: Rotas e controllers
+- question: Como funciona o roteador?
+  expected: Rotas e controllers
+- question: Como proteger os parâmetros que chegam do formulário?
+  expected: Rotas e controllers
+- question: Como crio uma tabela nova no banco?
+  expected: Models, migrations e o Active Record
+- question: O que é o problema do N+1?
+  expected: Models, migrations e o Active Record
+- question: Como ligar dois models, tipo post e comentários?
+  expected: Models, migrations e o Active Record
+- question: Onde ficam o menu e o rodapé do site?
+  expected: Views, partials e helpers
+- question: Quando posso usar html_safe?
+  expected: Views, partials e helpers
+- question: Como atualizar só um pedaço da página?
+  expected: "Hotwire: Turbo Frames e Turbo Streams"
+- question: O que devolver quando o formulário tem erro?
+  expected: "Hotwire: Turbo Frames e Turbo Streams"
+- question: Como adiciono um pouco de JavaScript numa página?
+  expected: "Stimulus: um pouco de JavaScript"
+- question: O que são targets e actions?
+  expected: "Stimulus: um pouco de JavaScript"
+- question: Como fazer deploy no Kubernetes?
+- question: Qual a receita de bolo de cenoura?
+- question: Como configurar o Redux no React?
