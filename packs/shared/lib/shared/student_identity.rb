@@ -12,15 +12,14 @@ module Shared
     COOKIE_NAME = :student_id
 
     private
-
-    def current_student_id
-      @current_student_id ||= cookies.signed[COOKIE_NAME].presence || create_student_id
-    end
-
-    def create_student_id
-      SecureRandom.uuid.tap do |uuid|
-        cookies.signed.permanent[COOKIE_NAME] = { value: uuid, httponly: true, same_site: :lax }
+      def current_student_id
+        @current_student_id ||= cookies.signed[COOKIE_NAME].presence || create_student_id
       end
-    end
+
+      def create_student_id
+        SecureRandom.uuid.tap do |uuid|
+          cookies.signed.permanent[COOKIE_NAME] = { value: uuid, httponly: true, same_site: :lax }
+        end
+      end
   end
 end

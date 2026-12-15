@@ -4,7 +4,6 @@ Rails.application.routes.draw do
   mount Assistant::Engine, at: "/assistant"
   mount Analytics::Engine, at: "/analytics"
 
-  # A página inicial leva ao catálogo de cursos.
   root to: redirect("/catalog")
 
   # Health check (usado por balanceadores e pelo deploy).
