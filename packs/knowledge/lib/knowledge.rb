@@ -24,12 +24,31 @@ module Knowledge
   mattr_accessor :chunk_max_tokens, default: ENV.fetch("KNOWLEDGE_CHUNK_MAX_TOKENS", "100").to_i
   mattr_accessor :chunk_overlap, default: ENV.fetch("KNOWLEDGE_CHUNK_OVERLAP", "1").to_i
 
+  # Busca (ver Knowledge::Search). max_distance é a distância de cosseno máxima
+  # aceita (0 = idêntico, 2 = oposto): resultados mais distantes que isso são descartados.
+  # Perguntas boas ficam em torno de 0.22 a 0.34; fora do assunto, 0.34 a 0.38. O corte e o prompt
+  # (que manda dizer "não encontrei") trabalham juntos; calibre medindo, na Etapa 7.
+  mattr_accessor :max_distance, default: ENV.fetch("KNOWLEDGE_MAX_DISTANCE", "0.36").to_f
+  # Qual busca usar: :vector (só significado) ou :hybrid (significado + palavras).
+  mattr_accessor :search_strategy, default: ENV.fetch("KNOWLEDGE_SEARCH_STRATEGY", "vector").to_sym
+  mattr_accessor :search_limit, default: ENV.fetch("KNOWLEDGE_SEARCH_LIMIT", "4").to_i
+
+  # Um trecho de aula encontrado pela busca (o que a API pública devolve).
+  # `score` vai de 0 a 1: quanto maior, mais parecido com a pergunta.
+  Passage = Data.define(:chunk_id, :lesson_id, :lesson_title, :start_seconds, :content, :score)
+
   # O texto de uma aula, como o knowledge precisa dele.
   LessonContent = Data.define(:lesson_id, :course_id, :title, :text)
 
   # Porta de entrada: "dada a aula, me entregue o texto dela". O app liga isso à fonte real
   # (config/initializers/module_wiring.rb). Padrão: nenhuma aula existe.
   mattr_accessor :content_source, default: ->(_lesson_id) { nil }
+
+  # Busca trechos de aulas parecidos com a pergunta. Filtra por curso e/ou por aula.
+  # Devolve [Passage] (vazio se nada passar do corte de distância).
+  def self.search(query:, course_id: nil, lesson_id: nil, limit: search_limit)
+    Search.new.call(query:, course_id:, lesson_id:, limit:)
+  end
 
   # Quantos documentos e chunks existem hoje, e quantos chunks têm o vetor em dia
   # (mesma regra do Chunk#embedded?: um vetor de outro modelo não conta).

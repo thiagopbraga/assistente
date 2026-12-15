@@ -5,7 +5,7 @@ module Assistant
     # Só abrir a página não grava nada: a conversa nasce na primeira pergunta.
     def show
       @conversation = Conversation.find_or_initialize_by(conversation_scope)
-      @messages = @conversation.messages
+      @messages = @conversation.messages.includes(:sources)
     end
   end
 end

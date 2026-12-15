@@ -1,10 +1,13 @@
 require "test_helper"
+require "minitest/mock"
 
 # Testa o chat só com o que o módulo conhece: a aula vem de uma porta falsa,
 # sem nenhuma classe do catálogo.
 class ChatTest < ActionDispatch::IntegrationTest
   setup do
     @original_lookup = Assistant.lesson_lookup
+    @original_retrieval = Assistant.retrieval
+    with_passages # por padrão a busca não acha nada (e nunca chama o Ollama)
     Assistant.lesson_lookup = lambda do |lesson_id|
       next unless lesson_id.to_s == "7"
 
@@ -12,7 +15,19 @@ class ChatTest < ActionDispatch::IntegrationTest
     end
   end
 
-  teardown { Assistant.lesson_lookup = @original_lookup }
+  teardown do
+    Assistant.lesson_lookup = @original_lookup
+    Assistant.retrieval = @original_retrieval
+  end
+
+  # A busca falsa devolve sempre estas passagens (sem knowledge, sem Ollama).
+  def with_passages(*passages)
+    Assistant.retrieval = ->(query:, course_id:, lesson_id:, limit:) { passages }
+  end
+
+  def passage(lesson_id: 7, title: "Aula de teste", seconds: 125, content: "Trecho da aula")
+    Assistant::Passage.new(lesson_id: lesson_id, lesson_title: title, start_seconds: seconds, content: content, score: 0.9)
+  end
 
   test "a página do chat mostra o título da aula e o link de volta" do
     get "/assistant/lessons/7/conversation"
@@ -44,7 +59,7 @@ class ChatTest < ActionDispatch::IntegrationTest
     assert_equal "text/vnd.turbo-stream.html", response.media_type
     assert_select "turbo-stream[action='append'][target='messages']" do
       assert_select "template div.bg-indigo-600", /O que é um model\?/
-      assert_select "template div.bg-slate-100", /Recebi sua pergunta/
+      assert_select "template div.bg-slate-100", /Não encontrei isso nas aulas/
     end
     assert_select "turbo-stream[action='replace'][target='new_message']"
   end
@@ -76,5 +91,51 @@ class ChatTest < ActionDispatch::IntegrationTest
     reset! # novo navegador: novo cookie, outro aluno
     get "/assistant/lessons/7/conversation"
     assert_select "#messages", { text: /Pergunta do aluno A/, count: 0 }
+  end
+
+  test "a resposta cita as fontes, com link para a aula" do
+    with_passages(passage)
+
+    Assistant::LlmGateway.stub(:ask, "O Rails usa convenções [1].") do
+      post "/assistant/lessons/7/conversation/messages", params: { message: { content: "O que é convenção?" } }
+    end
+    follow_redirect!
+
+    assert_select "#messages div.bg-slate-100", /O Rails usa convenções \[1\]\./
+    assert_select "#messages a[href='/aula-de-teste']", "Aula de teste · 02:05"
+  end
+
+  test "sem fontes (não encontrei), a resposta não mostra a lista de fontes" do
+    post "/assistant/lessons/7/conversation/messages", params: { message: { content: "Pergunta sem resposta" } }
+    follow_redirect!
+
+    assert_select "#messages div.bg-slate-100", /Não encontrei isso nas aulas/
+    assert_select "#messages a", count: 0
+  end
+
+  test "se o modelo estiver fora do ar, o chat mostra um aviso amigável e continua funcionando" do
+    with_passages(passage)
+    failing = ->(*, **) { raise Assistant::LlmGateway::Unavailable, "timeout" }
+
+    Assistant::LlmGateway.stub(:ask, failing) do
+      post "/assistant/lessons/7/conversation/messages", params: { message: { content: "Oi" } }
+    end
+
+    assert_redirected_to "/assistant/lessons/7/conversation"
+    follow_redirect!
+    assert_response :success
+    assert_select "#messages div.bg-slate-100", /Não consegui responder agora/
+  end
+
+  test "se a fonte citada sumiu do catálogo, mostra o rótulo sem link" do
+    with_passages(passage(lesson_id: 99, title: "Aula apagada"))
+
+    Assistant::LlmGateway.stub(:ask, "Resposta [1].") do
+      post "/assistant/lessons/7/conversation/messages", params: { message: { content: "Oi" } }
+    end
+    follow_redirect!
+
+    assert_select "#messages li", /Aula apagada · 02:05/
+    assert_select "#messages li a", count: 0
   end
 end

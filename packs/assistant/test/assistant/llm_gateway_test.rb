@@ -42,4 +42,13 @@ class LlmGatewayTest < ActiveSupport::TestCase
 
     assert_equal [ "Olá, ", "mundo" ], pieces
   end
+
+  test "erros de conexão e de tempo viram Assistant::LlmGateway::Unavailable" do
+    [ Faraday::TimeoutError.new("demorou"), Faraday::ConnectionFailed.new("sem conexão") ].each do |error|
+      RubyLLM.stub(:chat, ->(**_options) { raise error }) do
+        raised = assert_raises(Assistant::LlmGateway::Unavailable) { Assistant::LlmGateway.ask("oi") }
+        assert_includes raised.message, error.class.name
+      end
+    end
+  end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_150001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_170001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -23,6 +23,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_150001) do
     t.index ["student_id", "lesson_id"], name: "index_assistant_conversations_on_student_id_and_lesson_id", unique: true
   end
 
+  create_table "assistant_message_sources", force: :cascade do |t|
+    t.bigint "message_id", null: false
+    t.integer "position", null: false
+    t.bigint "lesson_id", null: false
+    t.string "lesson_title", null: false
+    t.integer "start_seconds"
+    t.text "content", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "lesson_url"
+    t.index ["message_id", "position"], name: "index_assistant_message_sources_on_message_id_and_position", unique: true
+    t.index ["message_id"], name: "index_assistant_message_sources_on_message_id"
+  end
+
   create_table "assistant_messages", force: :cascade do |t|
     t.bigint "conversation_id", null: false
     t.string "role", null: false
@@ -30,7 +44,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_150001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["conversation_id"], name: "index_assistant_messages_on_conversation_id"
-    t.check_constraint "char_length(content) <= 1000", name: "assistant_messages_content_length"
+    t.check_constraint "role::text <> 'user'::text OR char_length(content) <= 1000", name: "assistant_messages_content_length"
     t.check_constraint "role::text = ANY (ARRAY['user'::character varying::text, 'assistant'::character varying::text])", name: "assistant_messages_role_known"
   end
 
@@ -85,6 +99,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_150001) do
     t.datetime "updated_at", null: false
     t.vector "embedding", limit: 768
     t.string "embedding_fingerprint"
+    t.virtual "content_tsv", type: :tsvector, as: "to_tsvector('portuguese'::regconfig, content)", stored: true
+    t.index ["content_tsv"], name: "index_knowledge_chunks_on_content_tsv", using: :gin
     t.index ["document_id", "position"], name: "index_knowledge_chunks_on_document_id_and_position", unique: true
     t.index ["document_id"], name: "index_knowledge_chunks_on_document_id"
     t.index ["embedding"], name: "index_knowledge_chunks_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
@@ -106,6 +122,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_150001) do
     t.index ["lesson_id"], name: "index_knowledge_documents_on_lesson_id", unique: true
   end
 
+  add_foreign_key "assistant_message_sources", "assistant_messages", column: "message_id"
   add_foreign_key "assistant_messages", "assistant_conversations", column: "conversation_id"
   add_foreign_key "catalog_lesson_completions", "catalog_lessons", column: "lesson_id"
   add_foreign_key "catalog_lessons", "catalog_courses", column: "course_id"
