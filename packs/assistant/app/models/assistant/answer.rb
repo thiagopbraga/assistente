@@ -26,13 +26,14 @@ module Assistant
     class << self
       # Os três caminhos: a busca não achou nada (nem chama o modelo), o modelo respondeu
       # (ou disse que não sabe) e algo falhou no caminho.
-      def for(question:, lesson:, retrieval: Assistant.retrieval, gateway: LlmGateway)
+      # Se receber um bloco, ele é chamado a cada pedaço de texto que o modelo escreve (streaming).
+      def for(question:, lesson:, retrieval: Assistant.retrieval, gateway: LlmGateway, &on_text)
         passages = retrieval.call(query: question, course_id: lesson.course_id, lesson_id: nil, limit: Assistant.passages_limit)
 
         if passages.empty?
           not_found
         else
-          text = gateway.ask(prompt_for(question, passages), instructions: INSTRUCTIONS).to_s.strip
+          text = gateway.ask(prompt_for(question, passages), instructions: INSTRUCTIONS, &on_text).to_s.strip
           if text.empty? || text.include?(NOT_FOUND_TEXT)
             not_found
           else
@@ -41,6 +42,11 @@ module Assistant
         end
       rescue LlmGateway::Unavailable, RetrievalFailed => error
         Rails.logger.warn("module=assistant answer=failed error=#{error.message.to_s.lines.first&.strip}")
+        failed
+      end
+
+      # A resposta amigável de quando não deu para responder.
+      def failed
         new(text: FAILED_TEXT, status: :failed)
       end
 

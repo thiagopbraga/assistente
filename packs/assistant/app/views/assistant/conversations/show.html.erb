@@ -7,6 +7,9 @@
 <h1 class="mt-1 text-2xl font-bold">Assistente: <%= @lesson.title %></h1>
 <p class="text-sm text-slate-500">Tire dúvidas sobre o curso. As respostas vêm das transcrições e dos materiais das aulas, com as fontes citadas; um modelo local pode levar alguns segundos para responder.</p>
 
+<%# Assina o canal desta conversa: o job manda as respostas por aqui, em tempo real. %>
+<%= turbo_stream_from @conversation.stream_name %>
+
 <div data-controller="assistant--chat" class="mt-6">
   <div id="messages"
        data-assistant--chat-target="messages"

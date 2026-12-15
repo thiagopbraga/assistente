@@ -36,6 +36,7 @@ class ChatTest < ActionDispatch::IntegrationTest
     assert_select "h1", /Aula de teste/
     assert_select "a[href='/aula-de-teste']", "← Voltar para a aula"
     assert_select "turbo-frame#new_message form"
+    assert_select "turbo-cable-stream-source[channel='Turbo::StreamsChannel']" # a página assina o canal da conversa
   end
 
   test "só abrir o chat não grava uma conversa" do
@@ -50,16 +51,18 @@ class ChatTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "perguntar devolve um Turbo Stream com as duas mensagens e um formulário novo" do
-    post "/assistant/lessons/7/conversation/messages",
-         params: { message: { content: "O que é um model?" } },
-         as: :turbo_stream
+  test "perguntar devolve na hora um Turbo Stream com a pergunta, o 'Pensando…' e um formulário novo, e enfileira a resposta" do
+    assert_enqueued_with(job: Assistant::GenerateAnswerJob, queue: "assistant") do
+      post "/assistant/lessons/7/conversation/messages",
+           params: { message: { content: "O que é um model?" } },
+           as: :turbo_stream
+    end
 
     assert_response :success
     assert_equal "text/vnd.turbo-stream.html", response.media_type
     assert_select "turbo-stream[action='append'][target='messages']" do
       assert_select "template div.bg-indigo-600", /O que é um model\?/
-      assert_select "template div.bg-slate-100", /Não encontrei isso nas aulas/
+      assert_select "template div.bg-slate-100", /Pensando…/
     end
     assert_select "turbo-stream[action='replace'][target='new_message']"
   end
@@ -70,6 +73,7 @@ class ChatTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/assistant/lessons/7/conversation"
     follow_redirect!
     assert_select "#messages div.bg-indigo-600", /Oi/
+    assert_select "#messages div.bg-slate-100", /Pensando…/
   end
 
   test "pergunta em branco devolve 422 com o frame do formulário e o erro" do
@@ -96,8 +100,8 @@ class ChatTest < ActionDispatch::IntegrationTest
   test "a resposta cita as fontes, com link para a aula" do
     with_passages(passage)
 
-    Assistant::LlmGateway.stub(:ask, "O Rails usa convenções [1].") do
-      post "/assistant/lessons/7/conversation/messages", params: { message: { content: "O que é convenção?" } }
+    Assistant::LlmGateway.stub(:ask, ->(*, **) { "O Rails usa convenções [1]." }) do
+      perform_enqueued_jobs { post "/assistant/lessons/7/conversation/messages", params: { message: { content: "O que é convenção?" } } }
     end
     follow_redirect!
 
@@ -106,7 +110,7 @@ class ChatTest < ActionDispatch::IntegrationTest
   end
 
   test "sem fontes (não encontrei), a resposta não mostra a lista de fontes" do
-    post "/assistant/lessons/7/conversation/messages", params: { message: { content: "Pergunta sem resposta" } }
+    perform_enqueued_jobs { post "/assistant/lessons/7/conversation/messages", params: { message: { content: "Pergunta sem resposta" } } }
     follow_redirect!
 
     assert_select "#messages div.bg-slate-100", /Não encontrei isso nas aulas/
@@ -118,7 +122,7 @@ class ChatTest < ActionDispatch::IntegrationTest
     failing = ->(*, **) { raise Assistant::LlmGateway::Unavailable, "timeout" }
 
     Assistant::LlmGateway.stub(:ask, failing) do
-      post "/assistant/lessons/7/conversation/messages", params: { message: { content: "Oi" } }
+      perform_enqueued_jobs { post "/assistant/lessons/7/conversation/messages", params: { message: { content: "Oi" } } }
     end
 
     assert_redirected_to "/assistant/lessons/7/conversation"
@@ -130,12 +134,22 @@ class ChatTest < ActionDispatch::IntegrationTest
   test "se a fonte citada sumiu do catálogo, mostra o rótulo sem link" do
     with_passages(passage(lesson_id: 99, title: "Aula apagada"))
 
-    Assistant::LlmGateway.stub(:ask, "Resposta [1].") do
-      post "/assistant/lessons/7/conversation/messages", params: { message: { content: "Oi" } }
+    Assistant::LlmGateway.stub(:ask, ->(*, **) { "Resposta [1]." }) do
+      perform_enqueued_jobs { post "/assistant/lessons/7/conversation/messages", params: { message: { content: "Oi" } } }
     end
     follow_redirect!
 
     assert_select "#messages li", /Aula apagada · 02:05/
     assert_select "#messages li a", count: 0
+  end
+
+  test "uma resposta que ficou 'pensando' por tempo demais aparece como 'demorou demais'" do
+    post "/assistant/lessons/7/conversation/messages", params: { message: { content: "Oi" } }
+    Assistant::Message.pending.update_all(created_at: (Assistant.answer_timeout + 1).seconds.ago)
+
+    get "/assistant/lessons/7/conversation"
+
+    assert_select "#messages div.bg-slate-100", /Demorou mais do que o esperado/
+    assert_select "#messages", { text: /Pensando/, count: 0 }
   end
 end

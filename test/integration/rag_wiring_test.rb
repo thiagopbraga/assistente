@@ -35,7 +35,9 @@ class RagWiringTest < ActionDispatch::IntegrationTest
 
     Knowledge::Embedder.stub(:embed, fake_embed) do
       Assistant::LlmGateway.stub(:ask, fake_chat) do
-        post "/assistant/lessons/#{@asking_lesson.id}/conversation/messages", params: { message: { content: question } }
+        perform_enqueued_jobs(only: Assistant::GenerateAnswerJob) do
+          post "/assistant/lessons/#{@asking_lesson.id}/conversation/messages", params: { message: { content: question } }
+        end
       end
     end
     sent_prompts
@@ -64,7 +66,9 @@ class RagWiringTest < ActionDispatch::IntegrationTest
     down = ->(*, **) { raise Knowledge::Embedder::Unavailable, "Ollama fora do ar" }
 
     Knowledge::Embedder.stub(:embed, down) do
-      post "/assistant/lessons/#{@asking_lesson.id}/conversation/messages", params: { message: { content: "Oi?" } }
+      perform_enqueued_jobs(only: Assistant::GenerateAnswerJob) do
+        post "/assistant/lessons/#{@asking_lesson.id}/conversation/messages", params: { message: { content: "Oi?" } }
+      end
     end
 
     follow_redirect!

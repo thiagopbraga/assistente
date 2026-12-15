@@ -3,7 +3,7 @@ module Assistant
     before_action :load_lesson, :load_conversation
 
     def create
-      result = AskQuestion.new(conversation: @conversation, content: message_params[:content], lesson: @lesson).call
+      result = AskQuestion.new(conversation: @conversation, content: message_params[:content]).call
 
       if result.success?
         @user_message = result.user_message

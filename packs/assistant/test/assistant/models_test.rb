@@ -22,7 +22,7 @@ class AssistantModelsTest < ActiveSupport::TestCase
   test "as mensagens vêm na ordem em que foram criadas" do
     conversation = Assistant::Conversation.for(student_id: "aluno-1", lesson_id: 10)
     conversation.messages.create!(role: :user, content: "primeira")
-    conversation.messages.create!(role: :assistant, content: "segunda")
+    conversation.messages.create!(role: :assistant, content: "segunda", status: :answered)
 
     assert_equal %w[primeira segunda], conversation.messages.map(&:content)
     assert_predicate conversation.messages.first, :user?
@@ -39,7 +39,7 @@ class AssistantModelsTest < ActiveSupport::TestCase
   test "a resposta do assistente pode passar do limite da pergunta" do
     conversation = Assistant::Conversation.for(student_id: "aluno-1", lesson_id: 10)
 
-    assert conversation.messages.create!(role: :assistant, content: "a" * 1500).persisted?
+    assert conversation.messages.create!(role: :assistant, content: "a" * 1500, status: :answered).persisted?
     assert_raises(ActiveRecord::StatementInvalid) do
       Assistant::Message.insert_all!([ { conversation_id: conversation.id, role: "user", content: "a" * 1001 } ])
     end

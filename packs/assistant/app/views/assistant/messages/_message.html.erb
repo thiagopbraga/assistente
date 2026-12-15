@@ -1,8 +1,17 @@
 <div id="<%= dom_id(message) %>" class="flex <%= message.user? ? "justify-end" : "justify-start" %>">
   <div class="max-w-[85%] rounded-lg px-4 py-2 text-sm <%= message.user? ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-800" %>">
-    <%= simple_format(h(message.content), {}, wrapper_tag: "p") %>
+    <% if message.expired? %>
+      <p class="italic text-slate-500">Demorou mais do que o esperado. Tente perguntar de novo.</p>
+    <% elsif message.generating? && message.content.blank? %>
+      <p class="animate-pulse italic text-slate-500">Pensando…</p>
+    <% else %>
+      <%= simple_format(h(message.content), {}, wrapper_tag: "p") %>
+      <% if message.streaming? %>
+        <span class="animate-pulse text-slate-400" aria-label="escrevendo">▍</span>
+      <% end %>
+    <% end %>
 
-    <% if message.assistant? && message.sources.any? %>
+    <% if message.assistant? && !message.generating? && message.sources.any? %>
       <%= render "assistant/messages/sources", sources: message.sources %>
     <% end %>
   </div>

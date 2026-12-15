@@ -1,54 +1,52 @@
 require "test_helper"
 
-class AskQuestionTest < ActiveSupport::TestCase
-  Lesson = Data.define(:id, :course_id, :title, :url)
-
+class AskQuestionTest < ActiveJob::TestCase
   setup do
     @conversation = Assistant::Conversation.for(student_id: "aluno-1", lesson_id: 10)
-    @lesson = Lesson.new(id: 10, course_id: 1, title: "Aula", url: "/aula")
     @events = []
     @subscriber = Shared::EventBus.subscribe("assistant.question_asked") { |payload| @events << payload }
-    @source = Assistant::Passage.new(lesson_id: 3, lesson_title: "Rotas", start_seconds: 75, content: "Trecho citado", score: 0.9)
   end
 
   teardown { Shared::EventBus.unsubscribe(@subscriber) }
 
-  def answerer_with(text, sources: [], status: :answered)
-    ->(question:, lesson:) { Assistant::Answer.new(text: "#{text} (#{question} / #{lesson.id})", sources: sources, status: status) }
+  def ask(content)
+    Assistant::AskQuestion.new(conversation: @conversation, content: content).call
   end
 
-  def ask(content, answerer: answerer_with("Resposta"))
-    Assistant::AskQuestion.new(conversation: @conversation, content: content, lesson: @lesson, answerer: answerer).call
-  end
-
-  test "grava a pergunta, a resposta e publica o evento" do
+  test "grava a pergunta, deixa a resposta pendente e publica o evento" do
     result = ask("  O que é uma view?  ")
 
     assert_predicate result, :success?
     assert_equal "O que é uma view?", result.user_message.content
     assert_predicate result.assistant_message, :assistant?
-    assert_equal "Resposta (O que é uma view? / 10)", result.assistant_message.content
+    assert_predicate result.assistant_message, :pending?
+    assert_equal "", result.assistant_message.content
+    assert_equal result.user_message, result.assistant_message.question
+    assert_nil result.user_message.status
     assert_equal 2, @conversation.messages.count
 
     assert_equal 1, @events.size
     assert_equal({ conversation_id: @conversation.id, lesson_id: 10, student_id: "aluno-1" }, @events.first.slice(:conversation_id, :lesson_id, :student_id))
   end
 
-  test "guarda uma cópia das fontes junto com a resposta" do
-    result = ask("Pergunta", answerer: answerer_with("Com fonte [1]", sources: [ @source ]))
+  test "enfileira a geração da resposta, sem esperar o modelo" do
+    result = nil
 
-    source = result.assistant_message.sources.first
-    assert_equal [ 3, "Rotas", 75, "Trecho citado" ], [ source.lesson_id, source.lesson_title, source.start_seconds, source.content ]
-    assert_equal "Rotas · 01:15", source.label
+    assert_enqueued_with(job: Assistant::GenerateAnswerJob, queue: "assistant") do
+      result = ask("Pergunta")
+    end
+
+    assert_equal [ result.assistant_message.id ], enqueued_jobs.last["arguments"] # o texto da pergunta não vai para a fila
   end
 
-  test "pergunta em branco não chama quem responde, não grava nada e não publica evento" do
-    explode = ->(**) { raise "não devia responder" }
+  test "pergunta em branco não grava nada, não enfileira e não publica evento" do
+    assert_no_enqueued_jobs do
+      result = ask("   ")
 
-    result = ask("   ", answerer: explode)
+      assert_not result.success?
+      assert_includes result.user_message.errors[:content], "Escreva uma pergunta antes de enviar."
+    end
 
-    assert_not result.success?
-    assert_includes result.user_message.errors[:content], "Escreva uma pergunta antes de enviar."
     assert_equal 0, @conversation.messages.count
     assert_empty @events
   end
