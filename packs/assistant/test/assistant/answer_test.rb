@@ -12,11 +12,12 @@ class AnswerTest < ActiveSupport::TestCase
       @prompts = []
     end
 
-    def ask(prompt, instructions: nil)
+    def ask(prompt, instructions: nil, &on_chunk)
       @prompts << prompt
       @instructions = instructions
       raise @reply if @reply.is_a?(Exception)
 
+      @reply.scan(/\S+\s*/).each { |piece| on_chunk.call(piece) } if on_chunk # streaming: palavra por palavra
       @reply
     end
   end
@@ -34,9 +35,9 @@ class AnswerTest < ActiveSupport::TestCase
     end
   end
 
-  def build(reply)
+  def build(reply, &on_text)
     @gateway = FakeGateway.new(reply)
-    Assistant::Answer.for(question: "Como funcionam as rotas?", lesson: @lesson, retrieval: @retrieval, gateway: @gateway)
+    Assistant::Answer.for(question: "Como funcionam as rotas?", lesson: @lesson, retrieval: @retrieval, gateway: @gateway, &on_text)
   end
 
   test "busca no curso da aula, com o limite configurado" do
@@ -107,5 +108,13 @@ class AnswerTest < ActiveSupport::TestCase
     assert_equal :failed, answer.status
     assert_equal Assistant::Answer::FAILED_TEXT, answer.text
     assert_empty answer.sources
+  end
+
+  test "entrega o texto pedaço por pedaço a quem pediu streaming" do
+    pieces = []
+    answer = build("Rotas ligam URL [1].") { |piece| pieces << piece }
+
+    assert_equal [ "Rotas ", "ligam ", "URL ", "[1]." ], pieces
+    assert_equal pieces.join, answer.text
   end
 end
