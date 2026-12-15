@@ -28,16 +28,10 @@ module Catalog
 
   # Devolve o texto da aula (transcrição e materiais, nesta ordem), ou nil se a aula não existe.
   def self.lesson_content(lesson_id)
-    lesson = Lesson.includes(:materials).find_by(id: lesson_id)
+    lesson = Lesson.find_by(id: lesson_id)
     return unless lesson
 
-    parts = [ lesson.transcript.to_s.strip ]
-    lesson.materials.sort_by(&:id).each { |material| parts << "Material: #{material.title}\n#{material.body.strip}" }
-
-    LessonContent.new(
-      lesson_id: lesson.id, course_id: lesson.course_id, title: lesson.title,
-      text: parts.compact_blank.join("\n\n")
-    )
+    LessonContent.new(lesson_id: lesson.id, course_id: lesson.course_id, title: lesson.title, text: lesson.full_text)
   end
 
   # Os ids de todas as aulas (para reprocessar tudo, por exemplo).

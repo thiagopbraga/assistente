@@ -28,6 +28,19 @@ class IngestLessonJobTest < ActiveJob::TestCase
     assert_equal({ documents: 1, chunks: 1 }, Knowledge.stats)
   end
 
+  test "só um job por aula roda de cada vez" do
+    assert_equal 1, Knowledge::Ingestion::IngestLessonJob.concurrency_limit
+    assert_equal "4", Knowledge::Ingestion::IngestLessonJob.new(4).concurrency_key.split("/").last
+  end
+
+  test "configuração inválida descarta o job, sem retry" do
+    Knowledge.content_source = ->(_lesson_id) { raise ArgumentError, "estratégia desconhecida" }
+
+    assert_no_enqueued_jobs do
+      Knowledge::Ingestion::IngestLessonJob.perform_now(4)
+    end
+  end
+
   test "se a fonte falhar, o job é reenfileirado com espera (retry com backoff)" do
     Knowledge.content_source = ->(_lesson_id) { raise "fonte fora do ar" }
 

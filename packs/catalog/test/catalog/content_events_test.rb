@@ -39,6 +39,25 @@ class CatalogContentEventsTest < ActiveSupport::TestCase
     assert_equal [ @lesson.id ] * 3, @events
   end
 
+  test "salvar um material sem mudanças não publica nada" do
+    material = @lesson.materials.create!(title: "Resumo", body: "texto")
+    @events.clear
+
+    material.update!(body: "texto")
+
+    assert_empty @events
+  end
+
+  test "mover um material de aula avisa as duas aulas" do
+    other = @course.lessons.create!(title: "Outra", position: 2)
+    material = @lesson.materials.create!(title: "Resumo", body: "texto")
+    @events.clear
+
+    material.update!(lesson: other)
+
+    assert_equal [ other.id, @lesson.id ], @events
+  end
+
   test "apagar a aula publica o evento" do
     @lesson.destroy
 

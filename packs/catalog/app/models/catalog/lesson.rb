@@ -43,6 +43,13 @@ module Catalog
       completions.exists?(student_id:)
     end
 
+    # O texto completo da aula: transcrição e depois os materiais, na ordem em que foram criados.
+    def full_text
+      parts = [ transcript.to_s.strip ]
+      materials.order(:id).each { |material| parts << "Material: #{material.title}\n#{material.body.strip}" }
+      parts.compact_blank.join("\n\n")
+    end
+
     # Linhas da transcrição que têm marcação de tempo, na ordem.
     def transcript_lines
       transcript.to_s.lines.filter_map do |line|
