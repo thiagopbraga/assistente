@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_130002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_140002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -31,7 +31,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_130002) do
     t.datetime "updated_at", null: false
     t.index ["conversation_id"], name: "index_assistant_messages_on_conversation_id"
     t.check_constraint "char_length(content) <= 1000", name: "assistant_messages_content_length"
-    t.check_constraint "role::text = ANY (ARRAY['user'::character varying, 'assistant'::character varying]::text[])", name: "assistant_messages_role_known"
+    t.check_constraint "role::text = ANY (ARRAY['user'::character varying::text, 'assistant'::character varying::text])", name: "assistant_messages_role_known"
   end
 
   create_table "catalog_courses", force: :cascade do |t|
@@ -75,8 +75,36 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_130002) do
     t.check_constraint "kind::text = ANY (ARRAY['markdown'::character varying::text, 'text'::character varying::text])", name: "catalog_materials_kind_known"
   end
 
+  create_table "knowledge_chunks", force: :cascade do |t|
+    t.bigint "document_id", null: false
+    t.integer "position", null: false
+    t.text "content", null: false
+    t.integer "start_seconds"
+    t.integer "token_count", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["document_id", "position"], name: "index_knowledge_chunks_on_document_id_and_position", unique: true
+    t.index ["document_id"], name: "index_knowledge_chunks_on_document_id"
+    t.check_constraint "\"position\" >= 0", name: "knowledge_chunks_position_not_negative"
+    t.check_constraint "start_seconds >= 0", name: "knowledge_chunks_start_seconds_not_negative"
+    t.check_constraint "token_count > 0", name: "knowledge_chunks_token_count_positive"
+  end
+
+  create_table "knowledge_documents", force: :cascade do |t|
+    t.bigint "lesson_id", null: false
+    t.bigint "course_id", null: false
+    t.string "title", null: false
+    t.text "content", null: false
+    t.string "content_hash", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["course_id"], name: "index_knowledge_documents_on_course_id"
+    t.index ["lesson_id"], name: "index_knowledge_documents_on_lesson_id", unique: true
+  end
+
   add_foreign_key "assistant_messages", "assistant_conversations", column: "conversation_id"
   add_foreign_key "catalog_lesson_completions", "catalog_lessons", column: "lesson_id"
   add_foreign_key "catalog_lessons", "catalog_courses", column: "course_id"
   add_foreign_key "catalog_materials", "catalog_lessons", column: "lesson_id"
+  add_foreign_key "knowledge_chunks", "knowledge_documents", column: "document_id"
 end
