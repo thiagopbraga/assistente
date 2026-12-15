@@ -10,10 +10,28 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_120004) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_130002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
+
+  create_table "assistant_conversations", force: :cascade do |t|
+    t.bigint "lesson_id", null: false
+    t.string "student_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["student_id", "lesson_id"], name: "index_assistant_conversations_on_student_id_and_lesson_id", unique: true
+  end
+
+  create_table "assistant_messages", force: :cascade do |t|
+    t.bigint "conversation_id", null: false
+    t.string "role", null: false
+    t.text "content", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["conversation_id"], name: "index_assistant_messages_on_conversation_id"
+    t.check_constraint "role::text = ANY (ARRAY['user'::character varying, 'assistant'::character varying]::text[])", name: "assistant_messages_role_known"
+  end
 
   create_table "catalog_courses", force: :cascade do |t|
     t.string "title", null: false
@@ -53,9 +71,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_120004) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["lesson_id"], name: "index_catalog_materials_on_lesson_id"
-    t.check_constraint "kind::text = ANY (ARRAY['markdown'::character varying, 'text'::character varying]::text[])", name: "catalog_materials_kind_known"
+    t.check_constraint "kind::text = ANY (ARRAY['markdown'::character varying::text, 'text'::character varying::text])", name: "catalog_materials_kind_known"
   end
 
+  add_foreign_key "assistant_messages", "assistant_conversations", column: "conversation_id"
   add_foreign_key "catalog_lesson_completions", "catalog_lessons", column: "lesson_id"
   add_foreign_key "catalog_lessons", "catalog_courses", column: "course_id"
   add_foreign_key "catalog_materials", "catalog_lessons", column: "lesson_id"
