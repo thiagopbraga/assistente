@@ -16,6 +16,12 @@ class IngestLessonJobTest < ActiveJob::TestCase
     end
   end
 
+  test "Document.ingest_later enfileira o job da aula" do
+    assert_enqueued_with(job: Knowledge::Ingestion::IngestLessonJob, args: [ 4 ], queue: "knowledge_ingestion") do
+      Knowledge::Document.ingest_later(4)
+    end
+  end
+
   test "ao rodar, cria o documento da aula" do
     Knowledge::Ingestion::IngestLessonJob.perform_now(4)
 

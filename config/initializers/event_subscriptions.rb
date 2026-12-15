@@ -9,6 +9,6 @@ Rails.application.config.after_initialize do
   # perde. Quem segura isso é a idempotência (content_hash) e a reconciliação com
   # `bin/rails knowledge:ingest:all`, que pode rodar a qualquer momento.
   Shared::EventBus.subscribe("catalog.lesson.content_changed") do |payload|
-    Knowledge::Ingestion::IngestLessonJob.perform_later(payload[:lesson_id])
+    Knowledge::Document.ingest_later(payload[:lesson_id])
   end
 end

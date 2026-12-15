@@ -10,7 +10,7 @@ module Knowledge
     validates :lesson_id, uniqueness: true
 
     # Resultado de uma ingestão. status: :created, :updated, :unchanged ou :removed
-    Ingestion = Data.define(:status, :chunks)
+    IngestionResult = Data.define(:status, :chunks)
 
     # Atualiza a cópia da aula e refaz os chunks dela, pegando o texto pela porta
     # Knowledge.content_source. É idempotente: se o conteúdo e a configuração do
@@ -21,22 +21,27 @@ module Knowledge
       # Aula apagada ou sem texto nenhum: não há o que buscar.
       if content.nil? || content.text.blank?
         where(lesson_id:).destroy_all
-        Ingestion.new(status: :removed, chunks: 0)
+        IngestionResult.new(status: :removed, chunks: 0)
       else
         find_or_initialize_by(lesson_id:).ingest(content, chunking:)
       end
+    end
+
+    # Enfileira a ingestão na fila knowledge_ingestion (quem chama não precisa conhecer o job).
+    def self.ingest_later(lesson_id)
+      Ingestion::IngestLessonJob.perform_later(lesson_id)
     end
 
     def ingest(content, chunking:)
       digest = Digest::SHA256.hexdigest([ content.title, content.text, chunking.settings ].join("\u0000"))
 
       if current?(digest)
-        Ingestion.new(status: :unchanged, chunks: chunks.size)
+        IngestionResult.new(status: :unchanged, chunks: chunks.size)
       else
         status = persisted? ? :updated : :created
         pieces = chunking.split(content.text)
         replace_chunks(content, digest, pieces)
-        Ingestion.new(status:, chunks: pieces.size)
+        IngestionResult.new(status:, chunks: pieces.size)
       end
     end
 

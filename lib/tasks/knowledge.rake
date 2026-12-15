@@ -3,7 +3,7 @@ namespace :knowledge do
     desc "Enfileira a ingestão de todas as aulas (um worker precisa estar rodando: bin/jobs)"
     task all: :environment do
       ids = Catalog.lesson_ids
-      ids.each { |id| Knowledge::Ingestion::IngestLessonJob.perform_later(id) }
+      ids.each { |id| Knowledge::Document.ingest_later(id) }
       puts "#{ids.size} aulas enfileiradas na fila knowledge_ingestion."
     end
 
