@@ -10,9 +10,52 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_151528) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_120004) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
 
+  create_table "catalog_courses", force: :cascade do |t|
+    t.string "title", null: false
+    t.text "description"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["title"], name: "index_catalog_courses_on_title", unique: true
+  end
+
+  create_table "catalog_lesson_completions", force: :cascade do |t|
+    t.bigint "lesson_id", null: false
+    t.string "student_id", null: false
+    t.datetime "completed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["lesson_id", "student_id"], name: "index_catalog_lesson_completions_on_lesson_id_and_student_id", unique: true
+    t.index ["lesson_id"], name: "index_catalog_lesson_completions_on_lesson_id"
+    t.index ["student_id"], name: "index_catalog_lesson_completions_on_student_id"
+  end
+
+  create_table "catalog_lessons", force: :cascade do |t|
+    t.bigint "course_id", null: false
+    t.string "title", null: false
+    t.integer "position", null: false
+    t.text "transcript"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["course_id", "position"], name: "index_catalog_lessons_on_course_id_and_position", unique: true
+    t.index ["course_id"], name: "index_catalog_lessons_on_course_id"
+  end
+
+  create_table "catalog_materials", force: :cascade do |t|
+    t.bigint "lesson_id", null: false
+    t.string "title", null: false
+    t.string "kind", default: "markdown", null: false
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["lesson_id"], name: "index_catalog_materials_on_lesson_id"
+  end
+
+  add_foreign_key "catalog_lesson_completions", "catalog_lessons", column: "lesson_id"
+  add_foreign_key "catalog_lessons", "catalog_courses", column: "course_id"
+  add_foreign_key "catalog_materials", "catalog_lessons", column: "lesson_id"
 end
