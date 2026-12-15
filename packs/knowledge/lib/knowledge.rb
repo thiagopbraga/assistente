@@ -31,8 +31,10 @@ module Knowledge
   # (config/initializers/module_wiring.rb). Padrão: nenhuma aula existe.
   mattr_accessor :content_source, default: ->(_lesson_id) { nil }
 
-  # Quantos documentos, chunks e chunks com vetor existem hoje (para conferência).
+  # Quantos documentos e chunks existem hoje, e quantos chunks têm o vetor em dia
+  # (mesma regra do Chunk#embedded?: um vetor de outro modelo não conta).
   def self.stats
-    { documents: Document.count, chunks: Chunk.count, embedded: Chunk.where.not(embedding: nil).count }
+    chunks = Chunk.count
+    { documents: Document.count, chunks:, embedded: chunks - Chunk.pending_embedding.size }
   end
 end

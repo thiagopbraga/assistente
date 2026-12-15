@@ -54,7 +54,7 @@ module Knowledge
     # Enfileira o embedding de cada chunk que ainda não tem um vetor válido.
     # Chamado só depois de gravar (fora da transação), para o job nunca rodar antes do chunk existir.
     def embed_missing_chunks_later
-      chunks.reload.reject(&:embedded?).each(&:embed_later)
+      chunks.select(:id, :document_id, :content, :embedding_fingerprint).reject(&:embedded?).each(&:embed_later)
     end
 
     # Já foi ingerido com este conteúdo e esta configuração? Então não há o que refazer.

@@ -84,7 +84,8 @@ class DocumentIngestionTest < ActiveJob::TestCase
     assert_equal({ documents: 1, chunks: 3, embedded: 0 }, Knowledge.stats)
   end
 
-  # Roda o bloco e devolve os jobs de embedding que ele enfileirou.
+  # Roda o bloco e devolve os jobs de embedding que ele enfileirou
+  # (para os testes que conferem os argumentos; os outros usam assert_enqueued_jobs).
   def embed_jobs_enqueued_by
     clear_enqueued_jobs
     yield
@@ -128,9 +129,9 @@ class DocumentIngestionTest < ActiveJob::TestCase
 
     original = Knowledge.embedding_model
     Knowledge.embedding_model = "outro-modelo"
-    jobs = embed_jobs_enqueued_by { ingest }
+    clear_enqueued_jobs
 
-    assert_equal 4, jobs.size
+    assert_enqueued_jobs(4, only: Knowledge::Ingestion::EmbedChunkJob) { ingest }
     assert_nil Knowledge::Chunk.find_by!(position: 0).embedding
   ensure
     Knowledge.embedding_model = original
@@ -139,16 +140,16 @@ class DocumentIngestionTest < ActiveJob::TestCase
   test "reingerir sem mudanças pede só os embeddings que ainda faltam" do
     ingest
     embed!(Knowledge::Chunk.find_by!(position: 0), 0.1)
+    clear_enqueued_jobs
 
-    jobs = embed_jobs_enqueued_by { ingest }
-
-    assert_equal 2, jobs.size
+    assert_enqueued_jobs(2, only: Knowledge::Ingestion::EmbedChunkJob) { ingest }
   end
 
   test "aula removida não pede embeddings" do
     ingest
     @contents.clear
+    clear_enqueued_jobs
 
-    assert_empty embed_jobs_enqueued_by { ingest }
+    assert_no_enqueued_jobs(only: Knowledge::Ingestion::EmbedChunkJob) { ingest }
   end
 end

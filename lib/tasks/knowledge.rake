@@ -19,14 +19,14 @@ namespace :knowledge do
   namespace :embed do
     desc "Enfileira o embedding dos chunks que não têm vetor (ou cujo vetor ficou velho)"
     task all: :environment do
-      pending = Knowledge::Chunk.find_each.reject(&:embedded?)
+      pending = Knowledge::Chunk.pending_embedding
       pending.each(&:embed_later)
       puts "#{pending.size} chunks enfileirados na fila knowledge_ingestion."
     end
 
     desc "Gera agora, sem fila, os embeddings que faltam (precisa do Ollama no ar)"
     task now: :environment do
-      generated = Knowledge::Chunk.find_each.count(&:embed_now)
+      generated = Knowledge::Chunk.pending_embedding.count { |chunk| Knowledge::Chunk.find(chunk.id).embed_now }
       puts "#{generated} embeddings gerados."
     end
   end
@@ -34,6 +34,6 @@ namespace :knowledge do
   desc "Mostra quantos documentos, chunks e embeddings existem"
   task stats: :environment do
     stats = Knowledge.stats
-    puts "documentos: #{stats[:documents]}, chunks: #{stats[:chunks]}, com embedding: #{stats[:embedded]}"
+    puts "documentos: #{stats[:documents]}, chunks: #{stats[:chunks]}, com embedding em dia: #{stats[:embedded]}"
   end
 end

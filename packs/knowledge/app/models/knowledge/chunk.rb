@@ -20,9 +20,18 @@ module Knowledge
       Digest::SHA256.hexdigest([ Knowledge.embedding_model, Knowledge.document_prefix, content ].join("\u0000"))
     end
 
+    # Chunks sem um vetor em dia (sem vetor, ou com vetor de outro texto ou modelo).
+    # A impressão digital é calculada em Ruby, então o filtro é em memória, mas o vetor
+    # (768 números por chunk) fica no banco: só id, texto e impressão digital são lidos.
+    def self.pending_embedding
+      select(:id, :document_id, :content, :embedding_fingerprint).find_each.reject(&:embedded?)
+    end
+
     # O chunk já tem um vetor que corresponde ao texto e ao modelo de hoje?
+    # A impressão digital só existe junto com o vetor (check constraint
+    # knowledge_chunks_embedding_with_fingerprint), então não é preciso ler o vetor.
     def embedded?
-      embedding.present? && embedding_fingerprint == self.class.fingerprint_for(content)
+      embedding_fingerprint == self.class.fingerprint_for(content)
     end
 
     # Gera e grava o vetor deste chunk, chamando o modelo pela porta Knowledge::Embedder.

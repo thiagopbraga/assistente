@@ -27,6 +27,11 @@ class EmbedChunkJobTest < ActiveJob::TestCase
     end
   end
 
+  test "só um job por chunk roda de cada vez" do
+    assert_equal 1, Knowledge::Ingestion::EmbedChunkJob.concurrency_limit
+    assert_equal @chunk.id.to_s, Knowledge::Ingestion::EmbedChunkJob.new(@chunk.id).concurrency_key.split("/").last
+  end
+
   test "Chunk#embed_later enfileira o job do chunk" do
     assert_enqueued_with(job: Knowledge::Ingestion::EmbedChunkJob, args: [ @chunk.id ], queue: "knowledge_ingestion") do
       @chunk.embed_later

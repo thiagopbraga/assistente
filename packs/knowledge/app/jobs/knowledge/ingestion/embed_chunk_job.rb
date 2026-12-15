@@ -6,6 +6,10 @@ module Knowledge
     class EmbedChunkJob < Knowledge::ApplicationJob
       queue_as :knowledge_ingestion
 
+      # Duas reingestões seguidas (com o Ollama fora do ar) podem enfileirar dois jobs para o
+      # mesmo chunk: um de cada vez, e o segundo sai cedo porque o embed_now é idempotente.
+      limits_concurrency to: 1, key: ->(chunk_id) { chunk_id }
+
       # Ollama fora do ar (ou lento): tenta de novo, esperando cada vez mais.
       retry_on StandardError, wait: :polynomially_longer, attempts: 5
       # Declarados depois do retry_on, têm prioridade sobre ele:
