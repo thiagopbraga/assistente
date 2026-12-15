@@ -14,6 +14,16 @@ Rails.application.config.to_prepare do
     )
   end
 
+  # O knowledge descobre o texto das aulas pela porta Knowledge.content_source.
+  Knowledge.content_source = lambda do |lesson_id|
+    content = Catalog.lesson_content(lesson_id)
+    next unless content
+
+    Knowledge::LessonContent.new(
+      lesson_id: content.lesson_id, course_id: content.course_id, title: content.title, text: content.text
+    )
+  end
+
   # O catálogo ganha o botão "Perguntar ao assistente" pelo ponto de extensão lesson_actions.
   Catalog.lesson_actions.clear
   Catalog.lesson_actions << lambda do |lesson|
