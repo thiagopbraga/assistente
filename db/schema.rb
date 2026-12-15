@@ -32,6 +32,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_170001) do
     t.text "content", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "lesson_url"
     t.index ["message_id", "position"], name: "index_assistant_message_sources_on_message_id_and_position", unique: true
     t.index ["message_id"], name: "index_assistant_message_sources_on_message_id"
   end

@@ -28,4 +28,20 @@ class MessageSourceTest < ActiveSupport::TestCase
       @message.destroy
     end
   end
+
+  test "cite guarda a cópia dos trechos, na ordem, com o link da aula de agora" do
+    original = Assistant.lesson_lookup
+    Assistant.lesson_lookup = ->(lesson_id) { Assistant::LessonInfo.new(id: 1, course_id: 1, title: "Rotas", url: "/rotas") if lesson_id == 1 }
+    passages = [
+      Assistant::Passage.new(lesson_id: 1, lesson_title: "Rotas", start_seconds: 82, content: "Trecho A", score: 0.9),
+      Assistant::Passage.new(lesson_id: 2, lesson_title: "Aula apagada", start_seconds: nil, content: "Trecho B", score: 0.8)
+    ]
+
+    @message.cite(passages)
+
+    sources = @message.reload.sources
+    assert_equal [ [ 0, "Rotas · 01:22", "/rotas" ], [ 1, "Aula apagada", nil ] ], sources.map { |s| [ s.position, s.label, s.lesson_url ] }
+  ensure
+    Assistant.lesson_lookup = original
+  end
 end

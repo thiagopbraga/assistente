@@ -14,6 +14,34 @@ module Knowledge
     validates :token_count, numericality: { only_integer: true, greater_than: 0 }
     validates :start_seconds, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
 
+    # Chunks que podem aparecer numa busca (têm vetor), opcionalmente de um curso e/ou de uma aula.
+    scope :searchable, lambda { |course_id: nil, lesson_id: nil|
+      filters = { course_id:, lesson_id: }.compact
+      scope = where.not(embedding: nil).preload(:document)
+      filters.empty? ? scope : scope.joins(:document).where(knowledge_documents: filters)
+    }
+
+    # Os chunks de vetor mais próximo (cosseno), sem os que passam de max_distance.
+    # Cada um vem com neighbor_distance (0 = idêntico).
+    def self.nearest_to(vector, max_distance:, limit:)
+      nearest_neighbors(:embedding, vector, distance: "cosine")
+        .first(limit)
+        .select { |chunk| chunk.neighbor_distance <= max_distance }
+    end
+
+    # Os chunks que têm alguma palavra (3+ letras) da pergunta, pelo full-text em português
+    # (coluna gerada content_tsv). ts_rank ordena pelos que casam melhor.
+    def self.matching_words(query, limit:)
+      terms = query.to_s.scan(/\p{L}{3,}/)
+      return [] if terms.empty?
+
+      tsquery = sanitize_sql_array([ "to_tsquery('portuguese', ?)", terms.join(" | ") ])
+      where("knowledge_chunks.content_tsv @@ #{tsquery}")
+        .order(Arel.sql("ts_rank(knowledge_chunks.content_tsv, #{tsquery}) DESC"))
+        .limit(limit)
+        .to_a
+    end
+
     # Impressão digital do que vira vetor: modelo, prefixo e texto. Se qualquer um mudar,
     # o vetor guardado deixa de valer.
     def self.fingerprint_for(content)
@@ -41,6 +69,14 @@ module Knowledge
 
       update!(embedding: Embedder.embed(content, kind: :document), embedding_fingerprint: self.class.fingerprint_for(content))
       true
+    end
+
+    # O chunk como a API pública o devolve (score de 0 a 1: maior = mais parecido).
+    def to_passage(score:)
+      Passage.new(
+        chunk_id: id, lesson_id: document.lesson_id, lesson_title: document.title,
+        start_seconds:, content:, score:
+      )
     end
 
     # Enfileira o embedding na fila knowledge_ingestion.

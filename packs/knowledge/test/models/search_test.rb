@@ -1,7 +1,7 @@
 require "test_helper"
 require "minitest/mock"
 
-class RetrieverTest < ActiveSupport::TestCase
+class SearchTest < ActiveSupport::TestCase
   # Vetor de 768 posições: os primeiros valores são os informados, o resto é zero.
   def vector(*head)
     head + Array.new(Knowledge::EMBEDDING_DIMENSIONS - head.size, 0.0)

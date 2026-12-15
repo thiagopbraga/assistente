@@ -14,7 +14,7 @@ class AskQuestionTest < ActiveSupport::TestCase
   teardown { Shared::EventBus.unsubscribe(@subscriber) }
 
   def answerer_with(text, sources: [], status: :answered)
-    ->(question:, lesson:) { Assistant::AnswerBuilder::Answer.new(text: "#{text} (#{question} / #{lesson.id})", sources: sources, status: status) }
+    ->(question:, lesson:) { Assistant::Answer.new(text: "#{text} (#{question} / #{lesson.id})", sources: sources, status: status) }
   end
 
   def ask(content, answerer: answerer_with("Resposta"))

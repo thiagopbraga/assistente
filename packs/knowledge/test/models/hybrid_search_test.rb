@@ -1,7 +1,7 @@
 require "test_helper"
 require "minitest/mock"
 
-class HybridRetrieverTest < ActiveSupport::TestCase
+class HybridSearchTest < ActiveSupport::TestCase
   def vector(*head)
     head + Array.new(Knowledge::EMBEDDING_DIMENSIONS - head.size, 0.0)
   end
@@ -24,7 +24,7 @@ class HybridRetrieverTest < ActiveSupport::TestCase
   def search(question_vector, query, **options)
     fake = ->(_text, kind: :document) { question_vector }
     Knowledge::Embedder.stub(:embed, fake) do
-      return Knowledge::Retrieval::HybridRetriever.new.call(query: query, **options)
+      return Knowledge::Search.new(strategy: :hybrid).call(query: query, **options)
     end
   end
 
@@ -54,14 +54,22 @@ class HybridRetrieverTest < ActiveSupport::TestCase
     assert_nothing_raised { search(vector(1.0, 0.0), "?! ' | & ( )", course_id: 10) }
   end
 
+  test "sem nada perto por significado, palavras em comum não trazem trechos" do
+    # "roteador" aparece num chunk, mas a pergunta está longe de tudo por significado:
+    # o assistente deve responder "não encontrei" sem chamar o modelo.
+    assert_empty search(vector(0.0, 0.0, 1.0), "como funciona o roteador", course_id: 10)
+  end
+
   test "Knowledge.search usa a estratégia configurada" do
     original = Knowledge.search_strategy
-    Knowledge.search_strategy = :hybrid
-    fake = ->(_text, kind: :document) { vector(0.0, 0.0, 1.0) }
+    fake = ->(_text, kind: :document) { vector(1.0, 0.0) }
 
     Knowledge::Embedder.stub(:embed, fake) do
-      contents = Knowledge.search(query: "roteador", course_id: 10).map(&:content)
-      assert_equal [ @by_words.content ], contents # só a busca por palavra achou algo
+      Knowledge.search_strategy = :vector
+      assert_not_includes Knowledge.search(query: "roteador", course_id: 10).map(&:content), @by_words.content
+
+      Knowledge.search_strategy = :hybrid
+      assert_includes Knowledge.search(query: "roteador", course_id: 10).map(&:content), @by_words.content
     end
   ensure
     Knowledge.search_strategy = original

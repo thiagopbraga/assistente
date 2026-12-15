@@ -1,6 +1,6 @@
 require "test_helper"
 
-class AnswerBuilderTest < ActiveSupport::TestCase
+class AnswerTest < ActiveSupport::TestCase
   Lesson = Data.define(:id, :course_id, :title, :url)
 
   # Um "modelo de chat" falso: devolve o texto combinado e anota o que recebeu.
@@ -36,7 +36,7 @@ class AnswerBuilderTest < ActiveSupport::TestCase
 
   def build(reply)
     @gateway = FakeGateway.new(reply)
-    Assistant::AnswerBuilder.new(retrieval: @retrieval, gateway: @gateway).call(question: "Como funcionam as rotas?", lesson: @lesson)
+    Assistant::Answer.for(question: "Como funcionam as rotas?", lesson: @lesson, retrieval: @retrieval, gateway: @gateway)
   end
 
   test "busca no curso da aula, com o limite configurado" do
@@ -81,7 +81,7 @@ class AnswerBuilderTest < ActiveSupport::TestCase
     answer = build("não deveria ser usado")
 
     assert_equal :not_found, answer.status
-    assert_equal Assistant::AnswerBuilder::NOT_FOUND_TEXT, answer.text
+    assert_equal Assistant::Answer::NOT_FOUND_TEXT, answer.text
     assert_empty @gateway.prompts
   end
 
@@ -105,7 +105,7 @@ class AnswerBuilderTest < ActiveSupport::TestCase
     answer = build(Assistant::LlmGateway::Unavailable.new("timeout"))
 
     assert_equal :failed, answer.status
-    assert_equal Assistant::AnswerBuilder::FAILED_TEXT, answer.text
+    assert_equal Assistant::Answer::FAILED_TEXT, answer.text
     assert_empty answer.sources
   end
 end

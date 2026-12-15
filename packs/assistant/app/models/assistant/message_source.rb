@@ -1,5 +1,5 @@
 module Assistant
-  # Uma fonte citada numa resposta: aula, tempo e o trecho usado.
+  # Uma fonte citada numa resposta: aula, tempo, link e o trecho usado, copiados na hora da resposta.
   class MessageSource < ApplicationRecord
     belongs_to :message
 
@@ -9,7 +9,7 @@ module Assistant
     def label
       return lesson_title unless start_seconds
 
-      "#{lesson_title} · #{format('%02d:%02d', *start_seconds.divmod(60))}"
+      "#{lesson_title} · #{Timestamp.format(start_seconds)}"
     end
   end
 end

@@ -24,7 +24,7 @@ module Knowledge
   mattr_accessor :chunk_max_tokens, default: ENV.fetch("KNOWLEDGE_CHUNK_MAX_TOKENS", "100").to_i
   mattr_accessor :chunk_overlap, default: ENV.fetch("KNOWLEDGE_CHUNK_OVERLAP", "1").to_i
 
-  # Busca (ver Knowledge::Retrieval::Retriever). max_distance é a distância de cosseno máxima
+  # Busca (ver Knowledge::Search). max_distance é a distância de cosseno máxima
   # aceita (0 = idêntico, 2 = oposto): resultados mais distantes que isso são descartados.
   # Perguntas boas ficam em torno de 0.22 a 0.34; fora do assunto, 0.34 a 0.38. O corte e o prompt
   # (que manda dizer "não encontrei") trabalham juntos; calibre medindo, na Etapa 7.
@@ -47,8 +47,7 @@ module Knowledge
   # Busca trechos de aulas parecidos com a pergunta. Filtra por curso e/ou por aula.
   # Devolve [Passage] (vazio se nada passar do corte de distância).
   def self.search(query:, course_id: nil, lesson_id: nil, limit: search_limit)
-    retriever = search_strategy == :hybrid ? Retrieval::HybridRetriever : Retrieval::Retriever
-    retriever.new.call(query: query, course_id: course_id, lesson_id: lesson_id, limit: limit)
+    Search.new.call(query:, course_id:, lesson_id:, limit:)
   end
 
   # Quantos documentos e chunks existem hoje, e quantos chunks têm o vetor em dia

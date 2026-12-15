@@ -7,7 +7,8 @@ RubyLLM.configure do |config|
   config.logger = Rails.logger
 
   # Modelo local em CPU pode demorar. O padrão da gem é 300 s; 120 s é suficiente para respostas
-  # curtas, e uma tentativa a mais só atrasaria o fallback ("Não consegui responder agora").
+  # curtas. E no máximo 1 nova tentativa (a gem faz mais por padrão): cada tentativa a mais
+  # atrasaria o aviso "Não consegui responder agora".
   config.request_timeout = ENV.fetch("OLLAMA_REQUEST_TIMEOUT", "120").to_i
   config.max_retries = ENV.fetch("OLLAMA_MAX_RETRIES", "1").to_i
 end

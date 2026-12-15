@@ -14,5 +14,17 @@ module Assistant
     validates :content, presence: { message: "Escreva uma pergunta antes de enviar." }
     validates :content, length: { maximum: MAX_LENGTH, message: "A pergunta pode ter no máximo #{MAX_LENGTH} caracteres." },
                         if: :user?
+
+    # Guarda uma cópia de cada trecho citado (Assistant::Passage), na ordem, com o link da aula
+    # como ele é agora (sem link se a aula não está mais no catálogo).
+    def cite(passages)
+      passages.each_with_index do |passage, position|
+        sources.create!(
+          position:, lesson_id: passage.lesson_id, lesson_title: passage.lesson_title,
+          lesson_url: Assistant.lesson_info(passage.lesson_id)&.url,
+          start_seconds: passage.start_seconds, content: passage.content
+        )
+      end
+    end
   end
 end

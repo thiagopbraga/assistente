@@ -5,8 +5,8 @@ module Assistant
       def success? = assistant_message.present?
     end
 
-    # answerer: qualquer objeto com call(question:, lesson:) que devolva um AnswerBuilder::Answer.
-    def initialize(conversation:, content:, lesson:, answerer: AnswerBuilder.new)
+    # answerer: qualquer objeto com call(question:, lesson:) que devolva um Assistant::Answer.
+    def initialize(conversation:, content:, lesson:, answerer: Answer.method(:for))
       @conversation = conversation
       @content = content.to_s
       @lesson = lesson
@@ -23,23 +23,17 @@ module Assistant
       )
 
       answer = @answerer.call(question: user_message.content, lesson: @lesson)
-      assistant_message = save_answer(answer)
-      Result.new(user_message: user_message, assistant_message: assistant_message)
+      Result.new(user_message: user_message, assistant_message: save(answer))
     end
 
     private
-
-    def save_answer(answer)
-      Message.transaction do
-        message = @conversation.messages.create!(role: :assistant, content: answer.text)
-        answer.sources.each_with_index do |source, position|
-          message.sources.create!(
-            position: position, lesson_id: source.lesson_id, lesson_title: source.lesson_title,
-            start_seconds: source.start_seconds, content: source.content
-          )
+      # A resposta e as fontes entram juntas, ou nenhuma entra.
+      def save(answer)
+        Message.transaction do
+          @conversation.messages.create!(role: :assistant, content: answer.text).tap do |message|
+            message.cite(answer.sources)
+          end
         end
-        message
       end
-    end
   end
 end
