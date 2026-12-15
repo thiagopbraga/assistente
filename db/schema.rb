@@ -26,7 +26,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_120004) do
   create_table "catalog_lesson_completions", force: :cascade do |t|
     t.bigint "lesson_id", null: false
     t.string "student_id", null: false
-    t.datetime "completed_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["lesson_id", "student_id"], name: "index_catalog_lesson_completions_on_lesson_id_and_student_id", unique: true
@@ -43,6 +42,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_120004) do
     t.datetime "updated_at", null: false
     t.index ["course_id", "position"], name: "index_catalog_lessons_on_course_id_and_position", unique: true
     t.index ["course_id"], name: "index_catalog_lessons_on_course_id"
+    t.check_constraint "\"position\" > 0", name: "catalog_lessons_position_positive"
   end
 
   create_table "catalog_materials", force: :cascade do |t|
@@ -53,6 +53,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_120004) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["lesson_id"], name: "index_catalog_materials_on_lesson_id"
+    t.check_constraint "kind::text = ANY (ARRAY['markdown'::character varying, 'text'::character varying]::text[])", name: "catalog_materials_kind_known"
   end
 
   add_foreign_key "catalog_lesson_completions", "catalog_lessons", column: "lesson_id"

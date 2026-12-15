@@ -7,6 +7,8 @@ class CreateCatalogMaterials < ActiveRecord::Migration[8.1]
       t.text :body, null: false
 
       t.timestamps
+
+      t.check_constraint "kind IN ('markdown', 'text')", name: "catalog_materials_kind_known"
     end
   end
 end

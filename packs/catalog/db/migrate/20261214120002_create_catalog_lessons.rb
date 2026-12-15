@@ -7,6 +7,8 @@ class CreateCatalogLessons < ActiveRecord::Migration[8.1]
       t.text :transcript
 
       t.timestamps
+
+      t.check_constraint "position > 0", name: "catalog_lessons_position_positive"
     end
 
     add_index :catalog_lessons, %i[course_id position], unique: true

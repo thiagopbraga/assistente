@@ -1,9 +1,8 @@
 module Catalog
-  # Registro de que um aluno concluiu uma aula.
+  # Registro de que um aluno concluiu uma aula. A existência do registro é o
+  # estado, e o created_at diz quando.
   class LessonCompletion < ApplicationRecord
     belongs_to :lesson
-
-    before_validation { self.completed_at ||= Time.current }
 
     validates :student_id, presence: true
     validates :lesson_id, uniqueness: { scope: :student_id }
