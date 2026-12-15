@@ -1,4 +1,5 @@
 require "test_helper"
+require "minitest/mock"
 
 class CatalogApiTest < ActiveSupport::TestCase
   setup do
@@ -41,6 +42,18 @@ class CatalogApiTest < ActiveSupport::TestCase
     @subscribers << Shared::EventBus.subscribe("catalog.lesson.completed") { |payload| events << payload }
 
     assert_not Catalog.complete_lesson(lesson_id: 0, student_id: "aluno-1")
+    assert_empty events
+  end
+
+  test "complete_lesson devolve false sem evento quando o índice único barra uma conclusão simultânea" do
+    events = []
+    @subscribers << Shared::EventBus.subscribe("catalog.lesson.completed") { |payload| events << payload }
+    racing = Object.new
+    def racing.save = raise(ActiveRecord::RecordNotUnique, "duplicate key")
+
+    Catalog::LessonCompletion.stub(:new, racing) do
+      assert_not Catalog.complete_lesson(lesson_id: @first.id, student_id: "aluno-1")
+    end
     assert_empty events
   end
 
