@@ -1,4 +1,5 @@
 require "test_helper"
+require "minitest/mock"
 
 # Testes de ponta a ponta da "fiação": o app liga catalog e assistant sem que
 # um conheça o outro.
@@ -25,7 +26,10 @@ class ModuleWiringTest < ActionDispatch::IntegrationTest
   test "perguntar sobre uma aula do catálogo funciona de ponta a ponta" do
     get "/catalog/courses/#{@course.id}/lessons/#{@lesson.id}"
     get "/assistant/lessons/#{@lesson.id}/conversation"
-    post "/assistant/lessons/#{@lesson.id}/conversation/messages", params: { message: { content: "Oi" } }, as: :turbo_stream
+    fake_vector = ->(_text, kind: :document) { Array.new(Knowledge::EMBEDDING_DIMENSIONS, 0.0) }
+    Knowledge::Embedder.stub(:embed, fake_vector) do
+      post "/assistant/lessons/#{@lesson.id}/conversation/messages", params: { message: { content: "Oi" } }, as: :turbo_stream
+    end
 
     assert_response :success
     assert_equal 2, Assistant::Conversation.find_by!(lesson_id: @lesson.id).messages.count

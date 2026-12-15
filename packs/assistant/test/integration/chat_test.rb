@@ -7,6 +7,7 @@ class ChatTest < ActionDispatch::IntegrationTest
   setup do
     @original_lookup = Assistant.lesson_lookup
     @original_retrieval = Assistant.retrieval
+    with_passages # por padrão a busca não acha nada (e nunca chama o Ollama)
     Assistant.lesson_lookup = lambda do |lesson_id|
       next unless lesson_id.to_s == "7"
 

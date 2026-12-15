@@ -24,6 +24,19 @@ Rails.application.config.to_prepare do
     )
   end
 
+  # O assistente busca trechos de aulas pela porta Assistant.retrieval (a busca do knowledge).
+  Assistant.retrieval = lambda do |query:, course_id:, lesson_id:, limit:|
+    Knowledge.search(query: query, course_id: course_id, lesson_id: lesson_id, limit: limit).map do |passage|
+      Assistant::Passage.new(
+        lesson_id: passage.lesson_id, lesson_title: passage.lesson_title,
+        start_seconds: passage.start_seconds, content: passage.content, score: passage.score
+      )
+    end
+  rescue Knowledge::Embedder::Unavailable => error
+    # O assistant não conhece os erros do knowledge: recebe um erro do próprio contrato.
+    raise Assistant::RetrievalFailed, error.message
+  end
+
   # O catálogo ganha o botão "Perguntar ao assistente" pelo ponto de extensão lesson_actions.
   Catalog.lesson_actions.clear
   Catalog.lesson_actions << lambda do |lesson|

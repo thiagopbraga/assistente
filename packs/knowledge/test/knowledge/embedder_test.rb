@@ -42,4 +42,10 @@ class EmbedderTest < ActiveSupport::TestCase
       assert_raises(Knowledge::Embedder::DimensionMismatch) { Knowledge::Embedder.embed("oi") }
     end
   end
+
+  test "erros de conexão e de tempo viram Knowledge::Embedder::Unavailable" do
+    RubyLLM.stub(:embed, ->(*, **) { raise Faraday::ConnectionFailed, "sem conexão" }) do
+      assert_raises(Knowledge::Embedder::Unavailable) { Knowledge::Embedder.embed("oi") }
+    end
+  end
 end

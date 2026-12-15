@@ -5,6 +5,9 @@ module Knowledge
   module Embedder
     class DimensionMismatch < StandardError; end
 
+    # O provedor de embeddings não respondeu (fora do ar, demorou demais).
+    class Unavailable < StandardError; end
+
     PREFIXES = { document: :document_prefix, query: :query_prefix }.freeze
 
     # kind: :document para textos que vão ser buscados (chunks),
@@ -27,6 +30,8 @@ module Knowledge
       end
 
       vector
+    rescue Faraday::Error, RubyLLM::Error => error
+      raise Unavailable, "#{error.class}: #{error.message}"
     end
   end
 end
