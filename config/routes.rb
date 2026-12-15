@@ -4,6 +4,8 @@ Rails.application.routes.draw do
   mount Assistant::Engine, at: "/assistant"
   mount Analytics::Engine, at: "/analytics"
 
+  root to: redirect("/catalog")
+
   # Health check (usado por balanceadores e pelo deploy).
   get "up" => "rails/health#show", as: :rails_health_check
 end
