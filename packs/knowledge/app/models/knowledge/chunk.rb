@@ -24,5 +24,19 @@ module Knowledge
     def embedded?
       embedding.present? && embedding_fingerprint == self.class.fingerprint_for(content)
     end
+
+    # Gera e grava o vetor deste chunk, chamando o modelo pela porta Knowledge::Embedder.
+    # Idempotente: se o vetor já está em dia, não gasta outra chamada (e devolve false).
+    def embed_now
+      return false if embedded?
+
+      update!(embedding: Embedder.embed(content, kind: :document), embedding_fingerprint: self.class.fingerprint_for(content))
+      true
+    end
+
+    # Enfileira o embedding na fila knowledge_ingestion.
+    def embed_later
+      Ingestion::EmbedChunkJob.perform_later(id)
+    end
   end
 end
