@@ -43,8 +43,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_180001) do
     t.text "content", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "status", default: "answered", null: false
+    t.string "status"
+    t.bigint "question_id"
     t.index ["conversation_id"], name: "index_assistant_messages_on_conversation_id"
+    t.index ["question_id"], name: "index_assistant_messages_on_question_id"
+    t.check_constraint "(role::text = 'user'::text) = (status IS NULL)", name: "assistant_messages_status_only_for_answers"
     t.check_constraint "role::text <> 'user'::text OR char_length(content) <= 1000", name: "assistant_messages_content_length"
     t.check_constraint "role::text = ANY (ARRAY['user'::character varying::text, 'assistant'::character varying::text])", name: "assistant_messages_role_known"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'streaming'::character varying, 'answered'::character varying, 'not_found'::character varying, 'failed'::character varying]::text[])", name: "assistant_messages_status_known"
@@ -126,6 +129,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_180001) do
 
   add_foreign_key "assistant_message_sources", "assistant_messages", column: "message_id"
   add_foreign_key "assistant_messages", "assistant_conversations", column: "conversation_id"
+  add_foreign_key "assistant_messages", "assistant_messages", column: "question_id", on_delete: :nullify
   add_foreign_key "catalog_lesson_completions", "catalog_lessons", column: "lesson_id"
   add_foreign_key "catalog_lessons", "catalog_courses", column: "course_id"
   add_foreign_key "catalog_materials", "catalog_lessons", column: "lesson_id"

@@ -14,6 +14,14 @@ class MessageTest < ActiveSupport::TestCase
     assert_predicate pending_message, :persisted?
   end
 
+  test "só a resposta tem status; a pergunta do aluno, não" do
+    assert_not @conversation.messages.build(role: :assistant, content: "").valid?
+    assert_not @conversation.messages.build(role: :user, content: "Oi", status: :answered).valid?
+    assert_raises(ActiveRecord::StatementInvalid) do
+      Assistant::Message.insert_all!([ { conversation_id: @conversation.id, role: "assistant", content: "" } ])
+    end
+  end
+
   test "o banco recusa um status desconhecido" do
     assert_not @conversation.messages.build(role: :assistant, content: "", status: "lost").valid?
     assert_raises(ActiveRecord::StatementInvalid) do

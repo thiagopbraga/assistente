@@ -21,6 +21,8 @@ class AskQuestionTest < ActiveJob::TestCase
     assert_predicate result.assistant_message, :assistant?
     assert_predicate result.assistant_message, :pending?
     assert_equal "", result.assistant_message.content
+    assert_equal result.user_message, result.assistant_message.question
+    assert_nil result.user_message.status
     assert_equal 2, @conversation.messages.count
 
     assert_equal 1, @events.size
@@ -31,10 +33,10 @@ class AskQuestionTest < ActiveJob::TestCase
     result = nil
 
     assert_enqueued_with(job: Assistant::GenerateAnswerJob, queue: "assistant") do
-      result = ask("  Pergunta  ")
+      result = ask("Pergunta")
     end
 
-    assert_equal [ result.assistant_message.id, "Pergunta" ], enqueued_jobs.last["arguments"]
+    assert_equal [ result.assistant_message.id ], enqueued_jobs.last["arguments"] # o texto da pergunta não vai para a fila
   end
 
   test "pergunta em branco não grava nada, não enfileira e não publica evento" do

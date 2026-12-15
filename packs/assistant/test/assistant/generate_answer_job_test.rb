@@ -16,7 +16,8 @@ class GenerateAnswerJobTest < ActiveJob::TestCase
     Assistant.stream_interval = 0 # um broadcast por pedaço, para o teste conseguir contar
 
     @conversation = Assistant::Conversation.for(student_id: "aluno-1", lesson_id: 10)
-    @message = @conversation.messages.create!(role: :assistant, content: "", status: :pending)
+    @question = @conversation.messages.create!(role: :user, content: "Como funcionam as rotas?")
+    @message = @conversation.messages.create!(role: :assistant, content: "", status: :pending, question: @question)
     @events = []
     @subscriber = Shared::EventBus.subscribe("assistant.answer_generated") { |payload| @events << payload }
   end
@@ -38,7 +39,7 @@ class GenerateAnswerJobTest < ActiveJob::TestCase
 
   def run_job
     Assistant::LlmGateway.stub(:ask, streaming_model) do
-      Assistant::GenerateAnswerJob.perform_now(@message.id, "Como funcionam as rotas?")
+      Assistant::GenerateAnswerJob.perform_now(@message.id)
     end
   end
 
@@ -94,7 +95,7 @@ class GenerateAnswerJobTest < ActiveJob::TestCase
     Assistant.retrieval = ->(query:, course_id:, lesson_id:, limit:) { [] }
 
     Assistant::LlmGateway.stub(:ask, ->(*, **) { raise "não devia chamar" }) do
-      Assistant::GenerateAnswerJob.perform_now(@message.id, "Pergunta?")
+      Assistant::GenerateAnswerJob.perform_now(@message.id)
     end
 
     assert_predicate @message.reload, :not_found?
@@ -103,7 +104,7 @@ class GenerateAnswerJobTest < ActiveJob::TestCase
 
   test "se o modelo cair, o aluno recebe o aviso amigável (status failed)" do
     Assistant::LlmGateway.stub(:ask, ->(*, **) { raise Assistant::LlmGateway::Unavailable, "timeout" }) do
-      Assistant::GenerateAnswerJob.perform_now(@message.id, "Pergunta?")
+      Assistant::GenerateAnswerJob.perform_now(@message.id)
     end
 
     @message.reload
@@ -115,7 +116,7 @@ class GenerateAnswerJobTest < ActiveJob::TestCase
     Assistant.lesson_lookup = ->(_id) { nil }
     Assistant.retrieval = ->(**) { raise "não devia buscar" }
 
-    Assistant::GenerateAnswerJob.perform_now(@message.id, "Pergunta?")
+    Assistant::GenerateAnswerJob.perform_now(@message.id)
 
     assert_predicate @message.reload, :failed?
     assert_equal "failed", @events.first[:status]
@@ -125,7 +126,7 @@ class GenerateAnswerJobTest < ActiveJob::TestCase
     Assistant.retrieval = ->(query:, course_id:, lesson_id:, limit:) { raise "bug inesperado" }
 
     streams = captured_streams do
-      assert_raises(RuntimeError) { Assistant::GenerateAnswerJob.perform_now(@message.id, "Pergunta?") }
+      assert_raises(RuntimeError) { Assistant::GenerateAnswerJob.perform_now(@message.id) }
     end
 
     assert_predicate @message.reload, :failed?
@@ -137,7 +138,7 @@ class GenerateAnswerJobTest < ActiveJob::TestCase
     @events.clear
 
     Assistant::LlmGateway.stub(:ask, ->(*, **) { raise "não devia chamar" }) do
-      Assistant::GenerateAnswerJob.perform_now(@message.id, "Como funcionam as rotas?")
+      Assistant::GenerateAnswerJob.perform_now(@message.id)
     end
 
     assert_empty @events
@@ -145,6 +146,25 @@ class GenerateAnswerJobTest < ActiveJob::TestCase
   end
 
   test "se a mensagem sumiu antes de o job rodar, o job é descartado sem erro" do
-    assert_nothing_raised { Assistant::GenerateAnswerJob.perform_now(0, "Pergunta?") }
+    assert_nothing_raised { Assistant::GenerateAnswerJob.perform_now(0) }
+  end
+
+  test "dois jobs para a mesma resposta: só o que pegou a resposta primeiro chama o modelo" do
+    other_copy = Assistant::Message.find(@message.id) # outro job, que leu a resposta ainda pendente
+    run_job
+
+    Assistant::LlmGateway.stub(:ask, ->(*, **) { raise "não devia chamar" }) do
+      assert_nil other_copy.answer_now
+    end
+    assert_equal 1, @events.size
+  end
+
+  test "manda o texto do banco para o modelo (a pergunta não viaja pela fila)" do
+    prompts = []
+    Assistant::LlmGateway.stub(:ask, ->(prompt, **) { prompts << prompt; "ok [1]" }) do
+      Assistant::GenerateAnswerJob.perform_now(@message.id)
+    end
+
+    assert_includes prompts.first, "Pergunta: Como funcionam as rotas?"
   end
 end

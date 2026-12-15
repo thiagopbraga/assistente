@@ -3,7 +3,7 @@ require "test_helper"
 class MessageSourceTest < ActiveSupport::TestCase
   setup do
     conversation = Assistant::Conversation.for(student_id: "aluno-1", lesson_id: 1)
-    @message = conversation.messages.create!(role: :assistant, content: "Resposta")
+    @message = conversation.messages.create!(role: :assistant, content: "Resposta", status: :answered)
   end
 
   def source(**attributes)
