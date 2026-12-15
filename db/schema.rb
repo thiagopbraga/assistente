@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_180001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_090001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -45,12 +45,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_180001) do
     t.datetime "updated_at", null: false
     t.string "status"
     t.bigint "question_id"
+    t.boolean "helpful"
     t.index ["conversation_id"], name: "index_assistant_messages_on_conversation_id"
     t.index ["question_id"], name: "index_assistant_messages_on_question_id"
     t.check_constraint "(role::text = 'user'::text) = (status IS NULL)", name: "assistant_messages_status_only_for_answers"
     t.check_constraint "role::text <> 'user'::text OR char_length(content) <= 1000", name: "assistant_messages_content_length"
     t.check_constraint "role::text = ANY (ARRAY['user'::character varying::text, 'assistant'::character varying::text])", name: "assistant_messages_role_known"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'streaming'::character varying, 'answered'::character varying, 'not_found'::character varying, 'failed'::character varying]::text[])", name: "assistant_messages_status_known"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'streaming'::character varying::text, 'answered'::character varying::text, 'not_found'::character varying::text, 'failed'::character varying::text])", name: "assistant_messages_status_known"
   end
 
   create_table "catalog_courses", force: :cascade do |t|

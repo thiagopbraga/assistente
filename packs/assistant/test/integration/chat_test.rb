@@ -152,4 +152,27 @@ class ChatTest < ActionDispatch::IntegrationTest
     assert_select "#messages div.bg-slate-100", /Demorou mais do que o esperado/
     assert_select "#messages", { text: /Pensando/, count: 0 }
   end
+
+  test "o aluno vota na resposta e o voto aparece no lugar dos botões" do
+    perform_enqueued_jobs { post "/assistant/lessons/7/conversation/messages", params: { message: { content: "Pergunta" } } }
+    answer = Assistant::Message.assistant.last
+    follow_redirect!
+    assert_select "#message_#{answer.id} form[action='/assistant/lessons/7/conversation/messages/#{answer.id}/feedback']", 2
+
+    post "/assistant/lessons/7/conversation/messages/#{answer.id}/feedback", params: { helpful: true }, as: :turbo_stream
+
+    assert_response :success
+    assert_select "turbo-stream[action='replace'][target='message_#{answer.id}']", /Você marcou como útil/
+    assert_predicate answer.reload, :helpful?
+  end
+
+  test "votar numa resposta de outro aluno devolve 404" do
+    other = Assistant::Conversation.for(student_id: "outro-aluno", lesson_id: 7)
+    answer = other.messages.create!(role: :assistant, content: "Resposta", status: :answered)
+
+    post "/assistant/lessons/7/conversation/messages/#{answer.id}/feedback", params: { helpful: true }
+
+    assert_response :not_found
+    assert_nil answer.reload.helpful
+  end
 end
