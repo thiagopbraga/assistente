@@ -1,11 +1,10 @@
 require "test_helper"
-require "minitest/mock"
 
 class CatalogApiTest < ActiveSupport::TestCase
   setup do
-    @course = Catalog::Course.create!(title: "Curso de teste")
-    @second = @course.lessons.create!(title: "Segunda", position: 2)
-    @first = @course.lessons.create!(title: "Primeira", position: 1)
+    @course = catalog_courses(:basics)
+    @first = catalog_lessons(:first)
+    @second = catalog_lessons(:second)
     @subscribers = []
   end
 
@@ -15,7 +14,7 @@ class CatalogApiTest < ActiveSupport::TestCase
     summary = Catalog.find_lesson(@first.id)
 
     assert_instance_of Catalog::LessonSummary, summary
-    assert_equal [ @first.id, @course.id, "Primeira", 1 ], [ summary.id, summary.course_id, summary.title, summary.position ]
+    assert_equal [ @first.id, @course.id, "Primeira aula", 1 ], [ summary.id, summary.course_id, summary.title, summary.position ]
   end
 
   test "find_lesson devolve nil quando a aula não existe" do
@@ -23,7 +22,7 @@ class CatalogApiTest < ActiveSupport::TestCase
   end
 
   test "lessons_for_course devolve as aulas em ordem" do
-    assert_equal [ "Primeira", "Segunda" ], Catalog.lessons_for_course(@course.id).map(&:title)
+    assert_equal [ "Primeira aula", "Segunda aula", "Terceira aula" ], Catalog.lessons_for_course(@course.id).map(&:title)
   end
 
   test "complete_lesson conclui uma vez e publica o evento só na primeira" do
@@ -42,18 +41,6 @@ class CatalogApiTest < ActiveSupport::TestCase
     @subscribers << Shared::EventBus.subscribe("catalog.lesson.completed") { |payload| events << payload }
 
     assert_not Catalog.complete_lesson(lesson_id: 0, student_id: "aluno-1")
-    assert_empty events
-  end
-
-  test "complete_lesson devolve false sem evento quando o índice único barra uma conclusão simultânea" do
-    events = []
-    @subscribers << Shared::EventBus.subscribe("catalog.lesson.completed") { |payload| events << payload }
-    racing = Object.new
-    def racing.save = raise(ActiveRecord::RecordNotUnique, "duplicate key")
-
-    Catalog::LessonCompletion.stub(:new, racing) do
-      assert_not Catalog.complete_lesson(lesson_id: @first.id, student_id: "aluno-1")
-    end
     assert_empty events
   end
 

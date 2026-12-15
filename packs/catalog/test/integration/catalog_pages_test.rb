@@ -3,10 +3,8 @@ require "minitest/mock"
 
 class CatalogPagesTest < ActionDispatch::IntegrationTest
   setup do
-    @course = Catalog::Course.create!(title: "Curso de teste", description: "Descrição do curso")
-    @first = @course.lessons.create!(title: "Primeira aula", position: 1, transcript: "[00:05] Olá, turma.\n[02:05] Segundo trecho.")
-    @second = @course.lessons.create!(title: "Segunda aula", position: 2)
-    @first.materials.create!(title: "Resumo", body: "Texto do material")
+    @course = catalog_courses(:basics)
+    @first = catalog_lessons(:first)
     @subscribers = []
   end
 
@@ -22,14 +20,14 @@ class CatalogPagesTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h2", "Curso de teste"
-    assert_match "2 aulas", response.body
+    assert_match "3 aulas", response.body
   end
 
   test "a página do curso lista as aulas em ordem" do
     get "/catalog/courses/#{@course.id}"
 
     assert_response :success
-    assert_select "ol li", 2
+    assert_select "ol li", 3
     assert_select "ol li:first-child", /Primeira aula/
   end
 
@@ -45,9 +43,7 @@ class CatalogPagesTest < ActionDispatch::IntegrationTest
   end
 
   test "não abre uma aula pelo curso errado" do
-    other = Catalog::Course.create!(title: "Outro curso")
-
-    get "/catalog/courses/#{other.id}/lessons/#{@first.id}"
+    get "/catalog/courses/#{catalog_courses(:other).id}/lessons/#{@first.id}"
 
     assert_response :not_found
   end
@@ -74,7 +70,7 @@ class CatalogPagesTest < ActionDispatch::IntegrationTest
     assert_equal 1, Catalog::LessonCompletion.count
 
     get "/catalog/courses/#{@course.id}"
-    assert_match "1 de 2 aulas concluídas", response.body
+    assert_match "1 de 3 aulas concluídas", response.body
   end
 
   test "outro aluno não vê a aula como concluída" do

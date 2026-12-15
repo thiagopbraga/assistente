@@ -1,0 +1,15 @@
+second:
+  course: basics
+  title: Segunda aula
+  position: 2
+
+first:
+  course: basics
+  title: Primeira aula
+  position: 1
+  transcript: "Introdução sem tempo\n[00:05] Olá, turma.\n[02:05] Segundo trecho.\n"
+
+third:
+  course: basics
+  title: Terceira aula
+  position: 3
