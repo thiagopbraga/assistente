@@ -1,0 +1,74 @@
+require "test_helper"
+
+# Testa o chat só com o que o módulo conhece: a aula vem de uma porta falsa,
+# sem nenhuma classe do catálogo.
+class ChatTest < ActionDispatch::IntegrationTest
+  setup do
+    @original_lookup = Assistant.lesson_lookup
+    Assistant.lesson_lookup = lambda do |lesson_id|
+      next unless lesson_id.to_s == "7"
+
+      Assistant::LessonInfo.new(id: 7, course_id: 1, title: "Aula de teste", url: "/aula-de-teste")
+    end
+  end
+
+  teardown { Assistant.lesson_lookup = @original_lookup }
+
+  test "a página do chat mostra o título da aula e o link de volta" do
+    get "/assistant/lessons/7/conversation"
+
+    assert_response :success
+    assert_select "h1", /Aula de teste/
+    assert_select "a[href='/aula-de-teste']", "← Voltar para a aula"
+    assert_select "turbo-frame#new_message form"
+  end
+
+  test "aula que não existe devolve 404" do
+    get "/assistant/lessons/99/conversation"
+
+    assert_response :not_found
+  end
+
+  test "perguntar devolve um Turbo Stream com as duas mensagens e um formulário novo" do
+    post "/assistant/lessons/7/conversation/messages",
+         params: { message: { content: "O que é um model?" } },
+         as: :turbo_stream
+
+    assert_response :success
+    assert_equal "text/vnd.turbo-stream.html", response.media_type
+    assert_select "turbo-stream[action='append'][target='messages']" do
+      assert_select "template div.bg-indigo-600", /O que é um model\?/
+      assert_select "template div.bg-slate-100", /Recebi sua pergunta/
+    end
+    assert_select "turbo-stream[action='replace'][target='new_message']"
+  end
+
+  test "sem Turbo, perguntar redireciona de volta para o chat" do
+    post "/assistant/lessons/7/conversation/messages", params: { message: { content: "Oi" } }
+
+    assert_redirected_to "/assistant/lessons/7/conversation"
+    follow_redirect!
+    assert_select "#messages div.bg-indigo-600", /Oi/
+  end
+
+  test "pergunta em branco devolve 422 com o frame do formulário e o erro" do
+    assert_no_difference -> { Assistant::Message.count } do
+      post "/assistant/lessons/7/conversation/messages",
+           params: { message: { content: "" } },
+           headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "turbo-frame#new_message p.text-red-600", "Escreva uma pergunta antes de enviar."
+  end
+
+  test "a conversa é mantida entre visitas e é separada por aluno" do
+    post "/assistant/lessons/7/conversation/messages", params: { message: { content: "Pergunta do aluno A" } }
+    get "/assistant/lessons/7/conversation"
+    assert_select "#messages", /Pergunta do aluno A/
+
+    reset! # novo navegador: novo cookie, outro aluno
+    get "/assistant/lessons/7/conversation"
+    assert_select "#messages", { text: /Pergunta do aluno A/, count: 0 }
+  end
+end
