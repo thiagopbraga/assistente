@@ -36,6 +36,15 @@ class AssistantModelsTest < ActiveSupport::TestCase
     assert conversation.messages.build(role: :user, content: "a" * 1000).valid?
   end
 
+  test "a resposta do assistente pode passar do limite da pergunta" do
+    conversation = Assistant::Conversation.for(student_id: "aluno-1", lesson_id: 10)
+
+    assert conversation.messages.create!(role: :assistant, content: "a" * 1500).persisted?
+    assert_raises(ActiveRecord::StatementInvalid) do
+      Assistant::Message.insert_all!([ { conversation_id: conversation.id, role: "user", content: "a" * 1001 } ])
+    end
+  end
+
   test "o papel da mensagem só pode ser user ou assistant" do
     conversation = Assistant::Conversation.for(student_id: "aluno-1", lesson_id: 10)
 

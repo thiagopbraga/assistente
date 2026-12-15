@@ -20,4 +20,19 @@ module Assistant
   def self.lesson_info(lesson_id)
     lesson_lookup.call(lesson_id)
   end
+
+  # A busca não respondeu (por exemplo, o modelo de embeddings está fora do ar).
+  # Quem liga a porta `retrieval` traduz os erros da busca para este.
+  class RetrievalFailed < StandardError; end
+
+  # Um trecho de aula que a busca encontrou (o que o assistente precisa saber dele).
+  Passage = Data.define(:lesson_id, :lesson_title, :start_seconds, :content, :score)
+
+  # Porta da busca: "dada a pergunta, me traga trechos das aulas". O app liga isso à busca real
+  # (config/initializers/module_wiring.rb). Recebe query:, course_id:, lesson_id: e limit:
+  # e devolve [Assistant::Passage]. Padrão: não acha nada.
+  mattr_accessor :retrieval, default: ->(query:, course_id:, lesson_id:, limit:) { [] }
+
+  # Quantos trechos entram no prompt (o modelo roda em CPU: prompt curto = resposta mais rápida).
+  mattr_accessor :passages_limit, default: ENV.fetch("ASSISTANT_PASSAGES_LIMIT", "4").to_i
 end
