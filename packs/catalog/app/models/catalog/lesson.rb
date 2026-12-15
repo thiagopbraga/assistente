@@ -9,6 +9,9 @@ module Catalog
 
     scope :ordered, -> { order(:position) }
 
+    # Avisa os outros módulos quando o texto da aula muda (ou a aula some).
+    after_commit :publish_content_changed, if: :content_changed?
+
     validates :title, presence: true
     validates :position, numericality: { only_integer: true, greater_than: 0 },
                          uniqueness: { scope: :course_id }
@@ -40,6 +43,7 @@ module Catalog
       completions.exists?(student_id:)
     end
 
+    # Linhas da transcrição que têm marcação de tempo, na ordem.
     def transcript_lines
       transcript.to_s.lines.filter_map do |line|
         match = LINE_FORMAT.match(line.strip)
@@ -52,5 +56,15 @@ module Catalog
         )
       end
     end
+
+    private
+      # Título ou transcrição mudaram, ou a aula foi apagada. Mudar só a posição não conta.
+      def content_changed?
+        destroyed? || saved_change_to_title? || saved_change_to_transcript?
+      end
+
+      def publish_content_changed
+        Shared::EventBus.publish("catalog.lesson.content_changed", lesson_id: id)
+      end
   end
 end
