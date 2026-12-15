@@ -11,4 +11,12 @@ Rails.application.config.after_initialize do
   Shared::EventBus.subscribe("catalog.lesson.content_changed") do |payload|
     Knowledge::Document.ingest_later(payload[:lesson_id])
   end
+
+  # O analytics guarda uma cópia dos eventos que interessam às métricas, na fila dele.
+  # occurred_at vai junto: o job pode rodar bem depois do evento.
+  Analytics::Event::TRACKED.each do |name|
+    Shared::EventBus.subscribe(name) do |payload|
+      Analytics::RecordEventJob.perform_later(name, payload, Time.current)
+    end
+  end
 end

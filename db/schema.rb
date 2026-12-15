@@ -10,10 +10,23 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_090001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_100001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
+
+  create_table "analytics_events", force: :cascade do |t|
+    t.string "name", null: false
+    t.bigint "lesson_id"
+    t.string "student_id"
+    t.bigint "message_id"
+    t.jsonb "data", default: {}, null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["lesson_id"], name: "index_analytics_events_on_lesson_id"
+    t.index ["name", "occurred_at"], name: "index_analytics_events_on_name_and_occurred_at"
+  end
 
   create_table "assistant_conversations", force: :cascade do |t|
     t.bigint "lesson_id", null: false
