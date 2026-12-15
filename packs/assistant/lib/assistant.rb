@@ -35,4 +35,10 @@ module Assistant
 
   # Quantos trechos entram no prompt (o modelo roda em CPU: prompt curto = resposta mais rápida).
   mattr_accessor :passages_limit, default: ENV.fetch("ASSISTANT_PASSAGES_LIMIT", "4").to_i
+
+  # Streaming: de quanto em quanto tempo (segundos) a tela recebe o texto parcial. 0 = a cada pedaço.
+  mattr_accessor :stream_interval, default: ENV.fetch("ASSISTANT_STREAM_INTERVAL", "0.15").to_f
+
+  # Depois de quantos segundos uma resposta "em andamento" é mostrada como "demorou demais".
+  mattr_accessor :answer_timeout, default: ENV.fetch("ASSISTANT_ANSWER_TIMEOUT", "180").to_i
 end
