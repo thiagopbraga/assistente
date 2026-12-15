@@ -20,7 +20,7 @@ class IngestionWiringTest < ActionDispatch::IntegrationTest
   test "de ponta a ponta: da aula do catálogo aos chunks do knowledge" do
     @lesson.materials.create!(title: "Resumo", body: "Texto do material")
 
-    perform_enqueued_jobs
+    perform_enqueued_jobs(only: Knowledge::Ingestion::IngestLessonJob) # os embeddings ficam no embedding_wiring_test
 
     document = Knowledge::Document.find_by!(lesson_id: @lesson.id)
     assert_equal [ @course.id, "Aula ligada" ], [ document.course_id, document.title ]
@@ -35,7 +35,7 @@ class IngestionWiringTest < ActionDispatch::IntegrationTest
     assert_equal 1, Knowledge::Document.count
 
     @lesson.destroy
-    perform_enqueued_jobs
+    perform_enqueued_jobs(only: Knowledge::Ingestion::IngestLessonJob) # os embeddings ficam no embedding_wiring_test
 
     assert_equal 0, Knowledge::Document.count
   end

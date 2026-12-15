@@ -35,14 +35,26 @@ module Knowledge
     def ingest(content, chunking:)
       digest = Digest::SHA256.hexdigest([ content.title, content.text, chunking.settings ].join("\u0000"))
 
-      if current?(digest)
-        IngestionResult.new(status: :unchanged, chunks: chunks.size)
-      else
-        status = persisted? ? :updated : :created
-        pieces = chunking.split(content.text)
-        replace_chunks(content, digest, pieces)
-        IngestionResult.new(status:, chunks: pieces.size)
-      end
+      result =
+        if current?(digest)
+          IngestionResult.new(status: :unchanged, chunks: chunks.size)
+        else
+          status = persisted? ? :updated : :created
+          pieces = chunking.split(content.text)
+          replace_chunks(content, digest, pieces)
+          IngestionResult.new(status:, chunks: pieces.size)
+        end
+
+      # Mesmo sem mudanças, pede de novo os embeddings que faltam: se o Ollama estava fora
+      # do ar e os jobs esgotaram as tentativas, basta reingerir para consertar.
+      embed_missing_chunks_later
+      result
+    end
+
+    # Enfileira o embedding de cada chunk que ainda não tem um vetor válido.
+    # Chamado só depois de gravar (fora da transação), para o job nunca rodar antes do chunk existir.
+    def embed_missing_chunks_later
+      chunks.select(:id, :document_id, :content, :embedding_fingerprint).reject(&:embedded?).each(&:embed_later)
     end
 
     # Já foi ingerido com este conteúdo e esta configuração? Então não há o que refazer.
@@ -52,14 +64,31 @@ module Knowledge
 
     private
       # Tudo ou nada: o documento nunca fica com metade dos chunks.
+      # Chunks novos com o mesmo texto de um antigo herdam o vetor dele (nada de gastar à toa).
       def replace_chunks(content, digest, pieces)
+        reusable = reusable_embeddings
+
         transaction do
           update!(course_id: content.course_id, title: content.title, content: content.text, content_hash: digest)
           chunks.destroy_all
           pieces.each do |piece|
-            chunks.create!(position: piece.position, content: piece.content, start_seconds: piece.start_seconds, token_count: piece.token_count)
+            fingerprint = Chunk.fingerprint_for(piece.content)
+            embedding = reusable[fingerprint]
+
+            chunks.create!(
+              position: piece.position, content: piece.content,
+              start_seconds: piece.start_seconds, token_count: piece.token_count,
+              embedding:, embedding_fingerprint: (fingerprint if embedding)
+            )
           end
         end
+      end
+
+      # { impressão digital => vetor } dos chunks atuais que têm um vetor em dia.
+      def reusable_embeddings
+        return {} unless persisted?
+
+        chunks.select(&:embedded?).to_h { |chunk| [ chunk.embedding_fingerprint, chunk.embedding ] }
       end
   end
 end

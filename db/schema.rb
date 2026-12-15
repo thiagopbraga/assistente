@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_140002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_150001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -83,8 +83,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_140002) do
     t.integer "token_count", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.vector "embedding", limit: 768
+    t.string "embedding_fingerprint"
     t.index ["document_id", "position"], name: "index_knowledge_chunks_on_document_id_and_position", unique: true
     t.index ["document_id"], name: "index_knowledge_chunks_on_document_id"
+    t.index ["embedding"], name: "index_knowledge_chunks_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
+    t.check_constraint "(embedding IS NULL) = (embedding_fingerprint IS NULL)", name: "knowledge_chunks_embedding_with_fingerprint"
     t.check_constraint "\"position\" >= 0", name: "knowledge_chunks_position_not_negative"
     t.check_constraint "start_seconds >= 0", name: "knowledge_chunks_start_seconds_not_negative"
     t.check_constraint "token_count > 0", name: "knowledge_chunks_token_count_positive"
