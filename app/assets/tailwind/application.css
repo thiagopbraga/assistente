@@ -1,1 +1,7 @@
 @import "tailwindcss";
+
+/* O Rails embrulha o campo com erro em <div class="field_with_errors">.
+   Com display: contents o embrulho some do layout e o campo continua no flex do formulário. */
+.field_with_errors {
+  display: contents;
+}

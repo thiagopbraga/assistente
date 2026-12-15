@@ -1,0 +1,5 @@
+<div id="<%= dom_id(message) %>" class="flex <%= message.user? ? "justify-end" : "justify-start" %>">
+  <div class="max-w-[85%] rounded-lg px-4 py-2 text-sm <%= message.user? ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-800" %>">
+    <%= simple_format(h(message.content), {}, wrapper_tag: "p") %>
+  </div>
+</div>

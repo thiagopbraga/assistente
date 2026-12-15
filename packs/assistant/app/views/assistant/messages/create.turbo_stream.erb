@@ -1,0 +1,5 @@
+<%= turbo_stream.append "messages" do %>
+  <%= render "assistant/messages/message", message: @user_message %>
+  <%= render "assistant/messages/message", message: @assistant_message %>
+<% end %>
+<%= turbo_stream.replace "new_message", partial: "assistant/messages/frame", locals: { message: Assistant::Message.new, lesson_id: @lesson.id } %>
