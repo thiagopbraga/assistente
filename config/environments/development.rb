@@ -55,6 +55,11 @@ Rails.application.configure do
   # Highlight code that enqueued background job in logs.
   config.active_job.verbose_enqueue_logs = true
 
+  # Fila de verdade em desenvolvimento (Solid Queue, no banco assistente_development_queue).
+  # Os jobs só rodam se o worker estiver de pé: bin/jobs (o bin/dev já sobe junto).
+  config.active_job.queue_adapter = :solid_queue
+  config.solid_queue.connects_to = { database: { writing: :queue } }
+
   # Highlight code that triggered redirect in logs.
   config.action_dispatch.verbose_redirect_logs = true
 
