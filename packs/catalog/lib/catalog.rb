@@ -6,6 +6,9 @@ module Catalog
   # Os dados de uma aula que podem atravessar a fronteira do módulo.
   LessonSummary = Data.define(:id, :course_id, :title, :position)
 
+  # O texto completo de uma aula (transcrição + materiais), para quem precisa indexá-lo.
+  LessonContent = Data.define(:lesson_id, :course_id, :title, :text)
+
   # Ações extras mostradas na página da aula, registradas por quem monta o app
   # (config/initializers/module_wiring.rb). Assim o catálogo não precisa conhecer
   # nenhum outro módulo. Cada ação é um lambda:
@@ -21,6 +24,19 @@ module Catalog
   # Devolve a lista de LessonSummary do curso, na ordem das aulas.
   def self.lessons_for_course(course_id)
     Lesson.where(course_id: course_id).ordered.map { |lesson| summary_for(lesson) }
+  end
+
+  # Devolve o texto da aula (transcrição e materiais, nesta ordem), ou nil se a aula não existe.
+  def self.lesson_content(lesson_id)
+    lesson = Lesson.find_by(id: lesson_id)
+    return unless lesson
+
+    LessonContent.new(lesson_id: lesson.id, course_id: lesson.course_id, title: lesson.title, text: lesson.full_text)
+  end
+
+  # Os ids de todas as aulas (para reprocessar tudo, por exemplo).
+  def self.lesson_ids
+    Lesson.order(:id).ids
   end
 
   # Marca a aula como concluída para o aluno.
