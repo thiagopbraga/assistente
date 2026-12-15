@@ -23,6 +23,12 @@ class ChatTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#new_message form"
   end
 
+  test "só abrir o chat não grava uma conversa" do
+    assert_no_difference -> { Assistant::Conversation.count } do
+      get "/assistant/lessons/7/conversation"
+    end
+  end
+
   test "aula que não existe devolve 404" do
     get "/assistant/lessons/99/conversation"
 

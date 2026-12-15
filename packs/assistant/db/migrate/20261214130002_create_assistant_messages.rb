@@ -7,6 +7,7 @@ class CreateAssistantMessages < ActiveRecord::Migration[8.1]
       t.timestamps
 
       t.check_constraint "role IN ('user', 'assistant')", name: "assistant_messages_role_known"
+      t.check_constraint "char_length(content) <= 1000", name: "assistant_messages_content_length"
     end
   end
 end

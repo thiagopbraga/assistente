@@ -30,6 +30,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_130002) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["conversation_id"], name: "index_assistant_messages_on_conversation_id"
+    t.check_constraint "char_length(content) <= 1000", name: "assistant_messages_content_length"
     t.check_constraint "role::text = ANY (ARRAY['user'::character varying, 'assistant'::character varying]::text[])", name: "assistant_messages_role_known"
   end
 

@@ -13,11 +13,8 @@ module Assistant
       end
 
       # Cada aluno só enxerga a própria conversa: ela é buscada pelo student_id do cookie.
-      def load_conversation
-        load_lesson
-        return if performed?
-
-        @conversation = Conversation.for(student_id: current_student_id, lesson_id: @lesson.id)
+      def conversation_scope
+        { student_id: current_student_id, lesson_id: @lesson.id }
       end
   end
 end

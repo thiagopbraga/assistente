@@ -7,7 +7,7 @@ module Assistant
 
     def initialize(conversation:, content:, answerer: EchoAnswerer)
       @conversation = conversation
-      @content = content.to_s.strip
+      @content = content.to_s
       @answerer = answerer
     end
 

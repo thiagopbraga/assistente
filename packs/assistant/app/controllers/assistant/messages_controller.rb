@@ -1,9 +1,9 @@
 module Assistant
   class MessagesController < ApplicationController
-    before_action :load_conversation
+    before_action :load_lesson, :load_conversation
 
     def create
-      result = AskQuestion.new(conversation: @conversation, content: params.dig(:message, :content)).call
+      result = AskQuestion.new(conversation: @conversation, content: message_params[:content]).call
 
       if result.success?
         @user_message = result.user_message
@@ -19,5 +19,14 @@ module Assistant
         render :new, status: :unprocessable_entity
       end
     end
+
+    private
+      def load_conversation
+        @conversation = Conversation.for(**conversation_scope)
+      end
+
+      def message_params
+        params.expect(message: [ :content ])
+      end
   end
 end

@@ -50,6 +50,20 @@ class AssistantModelsTest < ActiveSupport::TestCase
     end
   end
 
+  test "o banco também recusa um texto maior que o limite" do
+    conversation = Assistant::Conversation.for(student_id: "aluno-1", lesson_id: 10)
+
+    assert_raises(ActiveRecord::StatementInvalid) do
+      Assistant::Message.insert_all!([ { conversation_id: conversation.id, role: "user", content: "a" * 1001 } ])
+    end
+  end
+
+  test "o texto da mensagem é gravado sem espaços nas pontas" do
+    conversation = Assistant::Conversation.for(student_id: "aluno-1", lesson_id: 10)
+
+    assert_equal "oi", conversation.messages.create!(role: :user, content: "  oi \n").content
+  end
+
   test "apagar a conversa apaga as mensagens" do
     conversation = Assistant::Conversation.for(student_id: "aluno-1", lesson_id: 10)
     conversation.messages.create!(role: :user, content: "oi")
