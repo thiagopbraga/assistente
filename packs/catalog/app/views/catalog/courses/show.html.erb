@@ -1,0 +1,28 @@
+<% content_for :title, @course.title %>
+
+<nav class="text-sm text-slate-500">
+  <%= link_to "Cursos", courses_path, class: "hover:text-indigo-600" %> /
+</nav>
+
+<h1 class="mt-1 text-2xl font-bold"><%= @course.title %></h1>
+<p class="mt-2 text-slate-600"><%= @course.description %></p>
+
+<p class="mt-4 text-sm text-slate-500">
+  <%= @completed_lesson_ids.size %> de <%= @course.lessons.size %> aulas concluídas
+</p>
+
+<ol class="mt-4 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+  <% @course.lessons.each do |lesson| %>
+    <li>
+      <%= link_to course_lesson_path(@course, lesson), class: "flex items-center justify-between gap-4 px-5 py-4 hover:bg-slate-50" do %>
+        <span>
+          <span class="mr-2 text-sm text-slate-400">Aula <%= lesson.position %></span>
+          <span class="font-medium"><%= lesson.title %></span>
+        </span>
+        <% if @completed_lesson_ids.include?(lesson.id) %>
+          <span class="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">Concluída</span>
+        <% end %>
+      <% end %>
+    </li>
+  <% end %>
+</ol>
