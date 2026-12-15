@@ -6,9 +6,7 @@ module Catalog
 
     def show
       @course = Course.find(params[:id])
-      @completed_lesson_ids = LessonCompletion
-        .where(student_id: current_student_id, lesson_id: @course.lessons.select(:id))
-        .pluck(:lesson_id)
+      @completed_lesson_ids = @course.completed_lesson_ids_for(current_student_id)
     end
   end
 end

@@ -13,7 +13,33 @@ module Catalog
     validates :position, numericality: { only_integer: true, greater_than: 0 },
                          uniqueness: { scope: :course_id }
 
-    # Linhas da transcrição que têm marcação de tempo, na ordem.
+    def previous
+      course.lessons.where(position: ...position).last
+    end
+
+    def next
+      course.lessons.where(position: (position + 1)..).first
+    end
+
+    # Marca a aula como concluída para o aluno e publica o evento.
+    # Devolve true na primeira vez e false se já estava concluída. Dois cliques
+    # ao mesmo tempo podem passar os dois pela validação de unicidade; o índice
+    # único barra o segundo com RecordNotUnique.
+    def complete(student_id:)
+      if completions.create(student_id:).persisted?
+        Shared::EventBus.publish("catalog.lesson.completed", lesson_id: id, student_id:)
+        true
+      else
+        false
+      end
+    rescue ActiveRecord::RecordNotUnique
+      false
+    end
+
+    def completed_by?(student_id)
+      completions.exists?(student_id:)
+    end
+
     def transcript_lines
       transcript.to_s.lines.filter_map do |line|
         match = LINE_FORMAT.match(line.strip)

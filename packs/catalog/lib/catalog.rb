@@ -26,21 +26,18 @@ module Catalog
   # Marca a aula como concluída para o aluno.
   # Devolve true na primeira vez (e publica o evento) e false se já estava
   # concluída ou se a aula não existe.
-  # Dois cliques ao mesmo tempo podem passar os dois pela validação de
-  # unicidade; o índice único barra o segundo com RecordNotUnique.
   def self.complete_lesson(lesson_id:, student_id:)
-    if LessonCompletion.new(lesson_id:, student_id:).save
-      Shared::EventBus.publish("catalog.lesson.completed", lesson_id:, student_id:)
-      true
+    lesson = Lesson.find_by(id: lesson_id)
+
+    if lesson
+      lesson.complete(student_id:)
     else
       false
     end
-  rescue ActiveRecord::RecordNotUnique
-    false
   end
 
   def self.completed?(lesson_id:, student_id:)
-    LessonCompletion.exists?(lesson_id: lesson_id, student_id: student_id)
+    LessonCompletion.exists?(lesson_id:, student_id:)
   end
 
   def self.summary_for(lesson)
