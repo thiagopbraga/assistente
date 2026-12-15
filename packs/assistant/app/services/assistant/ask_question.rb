@@ -5,9 +5,11 @@ module Assistant
       def success? = assistant_message.present?
     end
 
-    def initialize(conversation:, content:, answerer: EchoAnswerer)
+    # answerer: qualquer objeto com call(question:, lesson:) que devolva um AnswerBuilder::Answer.
+    def initialize(conversation:, content:, lesson:, answerer: AnswerBuilder.new)
       @conversation = conversation
       @content = content.to_s
+      @lesson = lesson
       @answerer = answerer
     end
 
@@ -20,8 +22,24 @@ module Assistant
         conversation_id: @conversation.id, lesson_id: @conversation.lesson_id, student_id: @conversation.student_id
       )
 
-      assistant_message = @conversation.messages.create!(role: :assistant, content: @answerer.call(@content))
+      answer = @answerer.call(question: user_message.content, lesson: @lesson)
+      assistant_message = save_answer(answer)
       Result.new(user_message: user_message, assistant_message: assistant_message)
+    end
+
+    private
+
+    def save_answer(answer)
+      Message.transaction do
+        message = @conversation.messages.create!(role: :assistant, content: answer.text)
+        answer.sources.each_with_index do |source, position|
+          message.sources.create!(
+            position: position, lesson_id: source.lesson_id, lesson_title: source.lesson_title,
+            start_seconds: source.start_seconds, content: source.content
+          )
+        end
+        message
+      end
     end
   end
 end
