@@ -29,6 +29,8 @@ module Knowledge
   # Perguntas boas ficam em torno de 0.22 a 0.34; fora do assunto, 0.34 a 0.38. O corte e o prompt
   # (que manda dizer "não encontrei") trabalham juntos; calibre medindo, na Etapa 7.
   mattr_accessor :max_distance, default: ENV.fetch("KNOWLEDGE_MAX_DISTANCE", "0.36").to_f
+  # Qual busca usar: :vector (só significado) ou :hybrid (significado + palavras).
+  mattr_accessor :search_strategy, default: ENV.fetch("KNOWLEDGE_SEARCH_STRATEGY", "vector").to_sym
   mattr_accessor :search_limit, default: ENV.fetch("KNOWLEDGE_SEARCH_LIMIT", "4").to_i
 
   # Um trecho de aula encontrado pela busca (o que a API pública devolve).
@@ -45,7 +47,8 @@ module Knowledge
   # Busca trechos de aulas parecidos com a pergunta. Filtra por curso e/ou por aula.
   # Devolve [Passage] (vazio se nada passar do corte de distância).
   def self.search(query:, course_id: nil, lesson_id: nil, limit: search_limit)
-    Retrieval::Retriever.new.call(query: query, course_id: course_id, lesson_id: lesson_id, limit: limit)
+    retriever = search_strategy == :hybrid ? Retrieval::HybridRetriever : Retrieval::Retriever
+    retriever.new.call(query: query, course_id: course_id, lesson_id: lesson_id, limit: limit)
   end
 
   # Quantos documentos e chunks existem hoje, e quantos chunks têm o vetor em dia
