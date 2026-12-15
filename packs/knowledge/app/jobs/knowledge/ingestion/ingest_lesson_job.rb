@@ -16,7 +16,7 @@ module Knowledge
       discard_on ArgumentError
 
       def perform(lesson_id)
-        result = IngestLesson.new(lesson_id: lesson_id).call
+        result = Knowledge::Document.ingest_now(lesson_id)
         Rails.logger.info("module=knowledge job=ingest_lesson lesson_id=#{lesson_id} status=#{result.status} chunks=#{result.chunks}")
       end
     end

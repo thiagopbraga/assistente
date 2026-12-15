@@ -16,7 +16,7 @@ module Knowledge
   mattr_accessor :document_prefix, default: ENV.fetch("KNOWLEDGE_DOCUMENT_PREFIX", "search_document: ")
   mattr_accessor :query_prefix, default: ENV.fetch("KNOWLEDGE_QUERY_PREFIX", "search_query: ")
 
-  # Como o texto das aulas é dividido em chunks (ver Knowledge::Ingestion::Chunker).
+  # Como o texto das aulas é dividido em chunks (ver Knowledge::Chunking).
   # O limite é em tokens estimados. O nomic-embed-text aceita até 2000, mas trechos
   # menores dão buscas mais precisas (recomendado: no máximo uns 400; as aulas de
   # exemplo são curtas, então usamos 100).

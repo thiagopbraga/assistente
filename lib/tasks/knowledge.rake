@@ -10,7 +10,7 @@ namespace :knowledge do
     desc "Ingere todas as aulas agora, sem fila (útil para testar no desenvolvimento)"
     task now: :environment do
       Catalog.lesson_ids.each do |id|
-        result = Knowledge::Ingestion::IngestLesson.new(lesson_id: id).call
+        result = Knowledge::Document.ingest_now(id)
         puts "aula #{id}: #{result.status} (#{result.chunks} chunks)"
       end
     end

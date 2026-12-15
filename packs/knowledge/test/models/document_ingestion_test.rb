@@ -1,17 +1,17 @@
 require "test_helper"
 
-class IngestLessonTest < ActiveSupport::TestCase
+class DocumentIngestionTest < ActiveSupport::TestCase
   Content = Knowledge::LessonContent
 
   setup do
     @text = "[00:05] Primeira fala da aula.\n[00:30] Segunda fala da aula.\n[01:00] Terceira fala da aula."
     @contents = { 1 => Content.new(lesson_id: 1, course_id: 9, title: "Aula 1", text: @text) }
     @source = ->(lesson_id) { @contents[lesson_id] }
-    @chunker = Knowledge::Ingestion::Chunker.new(strategy: :segment, max_tokens: 100, overlap: 0)
+    @chunking = Knowledge::Chunking.new(strategy: :segment, max_tokens: 100, overlap: 0)
   end
 
-  def ingest(lesson_id = 1, chunker: @chunker)
-    Knowledge::Ingestion::IngestLesson.new(lesson_id: lesson_id, source: @source, chunker: chunker).call
+  def ingest(lesson_id = 1, chunking: @chunking)
+    Knowledge::Document.ingest_now(lesson_id, source: @source, chunking:)
   end
 
   test "cria o documento e os chunks" do
@@ -45,11 +45,11 @@ class IngestLessonTest < ActiveSupport::TestCase
     assert_equal 1, Knowledge::Document.count
   end
 
-  test "mudar a configuração do chunker também refaz os chunks" do
+  test "mudar a configuração do chunking também refaz os chunks" do
     ingest
-    window = Knowledge::Ingestion::Chunker.new(strategy: :window, max_tokens: 200, overlap: 0)
+    window = Knowledge::Chunking.new(strategy: :window, max_tokens: 200, overlap: 0)
 
-    result = ingest(chunker: window)
+    result = ingest(chunking: window)
 
     assert_equal :updated, result.status
     assert_equal 1, Knowledge::Chunk.count
