@@ -4,7 +4,7 @@ require "knowledge/engine"
 # Só o que estiver definido aqui pode ser usado por outros módulos.
 module Knowledge
   # Tamanho dos vetores. O nomic-embed-text gera 768 números.
-  # A coluna vector(768) da Etapa 4 precisa ter exatamente este tamanho.
+  # A coluna vector(768) de knowledge_chunks precisa ter exatamente este tamanho.
   EMBEDDING_DIMENSIONS = 768
 
   # Configuração própria do módulo (variáveis de ambiente KNOWLEDGE_*).
@@ -31,8 +31,8 @@ module Knowledge
   # (config/initializers/module_wiring.rb). Padrão: nenhuma aula existe.
   mattr_accessor :content_source, default: ->(_lesson_id) { nil }
 
-  # Quantos documentos e chunks existem hoje (para conferência).
+  # Quantos documentos, chunks e chunks com vetor existem hoje (para conferência).
   def self.stats
-    { documents: Document.count, chunks: Chunk.count }
+    { documents: Document.count, chunks: Chunk.count, embedded: Chunk.where.not(embedding: nil).count }
   end
 end

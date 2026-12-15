@@ -31,7 +31,7 @@ class IngestLessonJobTest < ActiveJob::TestCase
   test "rodar duas vezes dá o mesmo resultado (idempotente)" do
     2.times { Knowledge::Ingestion::IngestLessonJob.perform_now(4) }
 
-    assert_equal({ documents: 1, chunks: 1 }, Knowledge.stats)
+    assert_equal({ documents: 1, chunks: 1, embedded: 0 }, Knowledge.stats)
   end
 
   test "só um job por aula roda de cada vez" do
