@@ -52,6 +52,8 @@ Configuração por variáveis de ambiente (todas opcionais): `ASSISTANT_CHAT_MOD
 
 Um **monólito modular**: um app Rails só, um deploy só, mas dividido em módulos (Rails engines em `packs/`) com fronteiras verificadas por teste.
 
+As fronteiras têm duas checagens, de propósito: o `test/architecture/boundaries_test.rb` lê o código e pega também o uso da API pública de outro módulo (`Knowledge.search` dentro do `assistant`) e de tabelas alheias; o **Packwerk** (`package.yml` em cada pack, `bundle exec packwerk check`, roda no CI) pega o uso de classes internas pelo Zeitwerk (`Knowledge::Chunk` dentro do `assistant`), com mensagens mais claras, mas não vê as APIs em `lib/`. Uma não substitui a outra.
+
 ```mermaid
 flowchart LR
   subgraph app["App (config/initializers): liga os módulos"]
@@ -107,7 +109,7 @@ Setas cheias são **eventos** (assíncronos, por job na fila do módulo que reag
 
 ## Qualidade: o que foi medido
 
-**Busca** (`bin/rails analytics:eval:compare`, 15 perguntas sobre o curso + 3 fora dele, k = 4; os números variam um pouco entre execuções porque os embeddings em CPU não são 100% determinísticos):
+**Busca** (`bin/rails analytics:eval:compare`, 15 perguntas sobre o curso + 3 fora dele, k = 4; os números variam um pouco entre execuções porque os embeddings em CPU não são 100% determinísticos). Os números abaixo vêm da execução de referência do guia do projeto, com o mesmo curso e os mesmos modelos; reproduza com `bin/rails analytics:eval:compare`:
 
 | Busca | Corte | Hit rate@4 | MRR | Falsos positivos (fora do curso) |
 |---|---|---|---|---|
@@ -126,7 +128,6 @@ A busca híbrida ganhou em todas as rodadas; o erro que sobra ("Como funciona o 
 - **A página de métricas usa HTTP Basic com um usuário só** (`ANALYTICS_USER`/`ANALYTICS_PASSWORD`). Em produção, ficaria atrás de um login de admin de verdade.
 - **Votos guardados no `assistant_feedbacks`, um por resposta:** o aluno pode mudar o voto, o analytics recebe um evento a cada voto e a métrica conta só o último de cada resposta.
 - **Avaliação com 18 perguntas** é pequena: serve para ver tendência, não diferenças de 1 ou 2 pontos.
-cat >> README.md <<'EOF'
 
 ## Como evoluiria
 

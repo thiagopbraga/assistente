@@ -27,6 +27,13 @@ class EventsContractTest < ActiveSupport::TestCase
     assert_empty unknown, "eventos assinados fora do contrato: #{unknown.join(', ')}"
   end
 
+  # O analytics assina os eventos num laço (Analytics::Event::TRACKED), que o regex acima não enxerga.
+  test "os eventos que o analytics acompanha estão no contrato" do
+    unknown = Analytics::Event::TRACKED - Shared::Events::SCHEMAS.keys
+
+    assert_empty unknown, "eventos acompanhados pelo analytics fora do contrato: #{unknown.join(', ')}"
+  end
+
   test "todo evento do contrato é publicado por algum módulo" do
     published = self.class.names_used_with(:publish)
     dead = Shared::Events::SCHEMAS.keys - published
