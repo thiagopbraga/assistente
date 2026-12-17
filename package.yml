@@ -1,0 +1,8 @@
+# O app (raiz) liga os módulos: pode depender de todos.
+enforce_dependencies: true
+dependencies:
+  - packs/shared
+  - packs/catalog
+  - packs/knowledge
+  - packs/assistant
+  - packs/analytics
