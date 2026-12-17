@@ -1,6 +1,7 @@
 module Assistant
   class Message < ApplicationRecord
     include Answerable
+    include Votable
 
     # Limite da pergunta do aluno. O banco também barra perguntas maiores (check constraint
     # assistant_messages_content_length). A resposta do modelo não tem esse limite.

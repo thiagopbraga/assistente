@@ -1,0 +1,13 @@
+<div class="mt-2 flex items-center gap-2 text-xs text-slate-500">
+  <% if message.feedback.nil? %>
+    <span>Esta resposta ajudou?</span>
+    <%# Rota pelo engine, explícita: este partial também é desenhado pelo job (fora do engine). %>
+    <% path = Assistant::Engine.routes.url_helpers.lesson_conversation_message_feedback_path(message.conversation.lesson_id, message) %>
+    <%= button_to "👍 Útil", path, params: { helpful: true }, form_class: "inline",
+          class: "rounded border border-slate-300 px-2 py-0.5 hover:bg-white" %>
+    <%= button_to "👎 Não útil", path, params: { helpful: false }, form_class: "inline",
+          class: "rounded border border-slate-300 px-2 py-0.5 hover:bg-white" %>
+  <% else %>
+    <span><%= message.feedback.helpful? ? "Você marcou como útil." : "Você marcou como não útil." %> Obrigado!</span>
+  <% end %>
+</div>

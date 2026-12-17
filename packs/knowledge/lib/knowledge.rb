@@ -30,6 +30,7 @@ module Knowledge
   # (que manda dizer "não encontrei") trabalham juntos; calibre medindo, na Etapa 7.
   mattr_accessor :max_distance, default: ENV.fetch("KNOWLEDGE_MAX_DISTANCE", "0.36").to_f
   # Qual busca usar: :vector (só significado) ou :hybrid (significado + palavras).
+  SEARCH_STRATEGIES = %i[vector hybrid].freeze
   mattr_accessor :search_strategy, default: ENV.fetch("KNOWLEDGE_SEARCH_STRATEGY", "vector").to_sym
   mattr_accessor :search_limit, default: ENV.fetch("KNOWLEDGE_SEARCH_LIMIT", "4").to_i
 
@@ -46,8 +47,10 @@ module Knowledge
 
   # Busca trechos de aulas parecidos com a pergunta. Filtra por curso e/ou por aula.
   # Devolve [Passage] (vazio se nada passar do corte de distância).
-  def self.search(query:, course_id: nil, lesson_id: nil, limit: search_limit)
-    Search.new.call(query:, course_id:, lesson_id:, limit:)
+  # strategy e max_distance vêm da configuração; passe outros valores para comparar buscas
+  # (a avaliação offline da Etapa 7 faz isso) sem mexer na configuração global.
+  def self.search(query:, course_id: nil, lesson_id: nil, limit: search_limit, strategy: search_strategy, max_distance: self.max_distance)
+    Search.new(strategy:, max_distance:).call(query:, course_id:, lesson_id:, limit:)
   end
 
   # Quantos documentos e chunks existem hoje, e quantos chunks têm o vetor em dia

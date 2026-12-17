@@ -16,5 +16,9 @@ module Assistant
       def conversation_scope
         { student_id: current_student_id, lesson_id: @lesson.id }
       end
+
+      def load_conversation
+        @conversation = Conversation.for(**conversation_scope)
+      end
   end
 end

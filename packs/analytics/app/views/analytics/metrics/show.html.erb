@@ -1,0 +1,30 @@
+<% content_for :title, "Métricas do assistente" %>
+
+<h1 class="text-2xl font-bold">Métricas do assistente</h1>
+<p class="text-sm text-slate-500">Calculadas a partir dos eventos guardados pelo módulo analytics. Desde o início.</p>
+
+<% r = @report %>
+<dl class="mt-6 grid grid-cols-2 gap-4 md:grid-cols-4">
+  <% [
+       [ "Perguntas", r.questions ],
+       [ "Respondidas com fonte", percent(r.with_sources_rate) ],
+       [ "\"Não encontrei\"", percent(r.not_found_rate) ],
+       [ "Falhas", percent(r.failure_rate) ],
+       [ "Tempo de resposta (p50)", seconds(r.latency_p50_ms) ],
+       [ "Tempo de resposta (p95)", seconds(r.latency_p95_ms) ],
+       [ "Respostas úteis", percent(r.helpful_rate) ],
+       [ "Votos", r.votes ]
+     ].each do |label, value| %>
+    <div class="rounded-lg border border-slate-200 bg-white p-4">
+      <dt class="text-xs uppercase text-slate-500"><%= label %></dt>
+      <dd class="mt-1 text-2xl font-semibold"><%= value %></dd>
+    </div>
+  <% end %>
+</dl>
+
+<h2 class="mt-8 text-lg font-semibold">Conclusão de aulas</h2>
+<table class="mt-2 text-sm">
+  <tr><td class="pr-6 text-slate-500">Conclusões de quem perguntou ao assistente na aula</td><td class="font-semibold"><%= r.completions_with_assistant %></td></tr>
+  <tr><td class="pr-6 text-slate-500">Conclusões de quem não perguntou</td><td class="font-semibold"><%= r.completions_without_assistant %></td></tr>
+</table>
+<p class="mt-2 text-xs text-slate-500">Isso é correlação, não causa: quem pergunta talvez já seja o aluno mais engajado. A Etapa 8 (opcional) mostra como testar a causa com um experimento A/B.</p>

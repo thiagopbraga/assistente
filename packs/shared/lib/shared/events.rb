@@ -10,7 +10,7 @@ module Shared
       "catalog.lesson.completed" => %i[lesson_id student_id],
       "assistant.question_asked" => %i[conversation_id lesson_id student_id],
       "assistant.answer_generated" => %i[message_id conversation_id lesson_id student_id status latency_ms has_sources],
-      "assistant.feedback_given" => %i[message_id student_id helpful]
+      "assistant.feedback_given" => %i[message_id lesson_id student_id helpful]
     }.freeze
 
     def self.known?(name)

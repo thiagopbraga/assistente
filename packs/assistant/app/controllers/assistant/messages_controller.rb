@@ -21,10 +21,6 @@ module Assistant
     end
 
     private
-      def load_conversation
-        @conversation = Conversation.for(**conversation_scope)
-      end
-
       def message_params
         params.expect(message: [ :content ])
       end

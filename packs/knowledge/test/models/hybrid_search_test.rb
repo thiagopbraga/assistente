@@ -74,4 +74,13 @@ class HybridSearchTest < ActiveSupport::TestCase
   ensure
     Knowledge.search_strategy = original
   end
+
+  test "Knowledge.search aceita estratégia e corte na chamada, sem mudar a configuração" do
+    fake = ->(_text, kind: :document) { vector(1.0, 0.0) }
+
+    Knowledge::Embedder.stub(:embed, fake) do
+      assert_includes Knowledge.search(query: "roteador", course_id: 10, strategy: :hybrid).map(&:content), @by_words.content
+      assert_empty Knowledge.search(query: "roteador", course_id: 10, strategy: :hybrid, max_distance: -1.0)
+    end
+  end
 end
