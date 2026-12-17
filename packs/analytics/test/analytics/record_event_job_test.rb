@@ -21,4 +21,10 @@ class RecordEventJobTest < ActiveJob::TestCase
       Analytics::RecordEventJob.perform_now("catalog.lesson.content_changed", { lesson_id: 1 }, Time.current)
     end
   end
+
+  test "o banco também recusa eventos que o analytics não acompanha" do
+    assert_raises(ActiveRecord::StatementInvalid) do
+      Analytics::Event.insert_all!([ { name: "catalog.lesson.content_changed", data: {}, occurred_at: Time.current } ])
+    end
+  end
 end

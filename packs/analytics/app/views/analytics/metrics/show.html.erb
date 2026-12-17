@@ -7,13 +7,13 @@
 <dl class="mt-6 grid grid-cols-2 gap-4 md:grid-cols-4">
   <% [
        [ "Perguntas", r.questions ],
-       [ "Respondidas com fonte", percent(r.rate(r.with_sources)) ],
-       [ "\"Não encontrei\"", percent(r.rate(r.by_status.fetch("not_found", 0))) ],
-       [ "Falhas", percent(r.rate(r.by_status.fetch("failed", 0))) ],
+       [ "Respondidas com fonte", percent(r.with_sources_rate) ],
+       [ "\"Não encontrei\"", percent(r.not_found_rate) ],
+       [ "Falhas", percent(r.failure_rate) ],
        [ "Tempo de resposta (p50)", seconds(r.latency_p50_ms) ],
        [ "Tempo de resposta (p95)", seconds(r.latency_p95_ms) ],
-       [ "Respostas úteis", percent(r.rate(r.helpful, r.helpful + r.not_helpful)) ],
-       [ "Votos", r.helpful + r.not_helpful ]
+       [ "Respostas úteis", percent(r.helpful_rate) ],
+       [ "Votos", r.votes ]
      ].each do |label, value| %>
     <div class="rounded-lg border border-slate-200 bg-white p-4">
       <dt class="text-xs uppercase text-slate-500"><%= label %></dt>

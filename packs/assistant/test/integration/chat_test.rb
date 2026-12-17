@@ -163,7 +163,7 @@ class ChatTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "turbo-stream[action='replace'][target='message_#{answer.id}']", /Você marcou como útil/
-    assert_predicate answer.reload, :helpful?
+    assert_predicate answer.reload.feedback, :helpful?
   end
 
   test "votar numa resposta de outro aluno devolve 404" do
@@ -173,6 +173,27 @@ class ChatTest < ActionDispatch::IntegrationTest
     post "/assistant/lessons/7/conversation/messages/#{answer.id}/feedback", params: { helpful: true }
 
     assert_response :not_found
-    assert_nil answer.reload.helpful
+    assert_nil answer.reload.feedback
+  end
+
+  test "votar sem dizer se foi útil devolve 400 e não apaga o voto" do
+    perform_enqueued_jobs { post "/assistant/lessons/7/conversation/messages", params: { message: { content: "Pergunta" } } }
+    answer = Assistant::Message.assistant.last
+    answer.rate(helpful: true)
+
+    post "/assistant/lessons/7/conversation/messages/#{answer.id}/feedback"
+
+    assert_response :bad_request
+    assert_predicate answer.reload.feedback, :helpful?
+  end
+
+  test "votar numa resposta que ainda está sendo gerada devolve 422" do
+    post "/assistant/lessons/7/conversation/messages", params: { message: { content: "Pergunta" } }
+    answer = Assistant::Message.assistant.last
+
+    post "/assistant/lessons/7/conversation/messages/#{answer.id}/feedback", params: { helpful: true }
+
+    assert_response :unprocessable_entity
+    assert_nil answer.reload.feedback
   end
 end

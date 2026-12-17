@@ -4,7 +4,7 @@ class RetrievalEvalTest < ActiveSupport::TestCase
   Case = Analytics::RetrievalEval::Case
 
   def evaluate(answers, cases, k: 3)
-    Analytics::RetrievalEval.new(search: ->(question) { answers.fetch(question) }, k: k).call(cases)
+    Analytics::RetrievalEval.new(search: ->(question) { answers.fetch(question) }, k: k).score(cases)
   end
 
   test "hit rate e MRR: 1º lugar vale 1, 2º vale 0,5, fora do top k vale 0" do

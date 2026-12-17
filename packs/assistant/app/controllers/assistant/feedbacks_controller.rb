@@ -3,16 +3,17 @@ module Assistant
     before_action :load_lesson, :load_conversation
 
     def create
-      message = GiveFeedback.new(conversation: @conversation, message_id: params[:message_id], helpful: params[:helpful]).call
+      # Só respostas da própria conversa: a de outro aluno nem é encontrada (404).
+      message = @conversation.messages.assistant.find(params[:message_id])
 
-      respond_to do |format|
-        format.turbo_stream { render turbo_stream: turbo_stream.replace(message, partial: "assistant/messages/message", locals: { message: message }) }
-        format.html { redirect_to lesson_conversation_path(@lesson.id) }
+      if message.votable? && message.rate(helpful: params.expect(:helpful))
+        respond_to do |format|
+          format.turbo_stream { render turbo_stream: turbo_stream.replace(message, partial: "assistant/messages/message", locals: { message: }) }
+          format.html { redirect_to lesson_conversation_path(@lesson.id) }
+        end
+      else
+        head :unprocessable_entity
       end
-    rescue ActiveRecord::RecordNotFound
-      head :not_found
-    rescue GiveFeedback::NotAllowed
-      head :unprocessable_entity
     end
   end
 end

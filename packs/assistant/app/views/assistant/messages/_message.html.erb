@@ -15,7 +15,7 @@
       <%= render "assistant/messages/sources", sources: message.sources %>
     <% end %>
 
-    <% if message.assistant? && (message.answered? || message.not_found?) %>
+    <% if message.votable? %>
       <%= render "assistant/messages/feedback", message: message %>
     <% end %>
   </div>

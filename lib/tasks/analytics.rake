@@ -18,7 +18,7 @@ namespace :analytics do
       max_distance = ENV.fetch("MAX_DISTANCE", Knowledge.max_distance.to_s).to_f
       k = ENV.fetch("K", "4").to_i
 
-      result = Analytics::RetrievalEval.new(search: search_with.call(strategy:, max_distance:), k:).call(golden_set.call)
+      result = Analytics::RetrievalEval.new(search: search_with.call(strategy:, max_distance:), k:).score(golden_set.call)
 
       puts "busca=#{strategy} corte=#{max_distance} k=#{k}"
       puts "hit rate@#{k}: #{result.hit_rate}  MRR: #{result.mrr}  falsos positivos (fora do curso): #{result.false_positive_rate}"
@@ -37,7 +37,7 @@ namespace :analytics do
 
       puts "busca   corte  hit_rate@#{k}  MRR    falsos_positivos"
       Knowledge::SEARCH_STRATEGIES.product([ 0.30, 0.33, 0.36, 0.40 ]).each do |strategy, max_distance|
-        result = Analytics::RetrievalEval.new(search: search_with.call(strategy:, max_distance:), k:).call(cases)
+        result = Analytics::RetrievalEval.new(search: search_with.call(strategy:, max_distance:), k:).score(cases)
         puts format("%-7s %-6s %-12s %-6s %s", strategy, max_distance, result.hit_rate, result.mrr, result.false_positive_rate)
       end
     end

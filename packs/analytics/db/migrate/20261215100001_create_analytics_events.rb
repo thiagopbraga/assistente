@@ -11,6 +11,10 @@ class CreateAnalyticsEvents < ActiveRecord::Migration[8.1]
       t.datetime :occurred_at, null: false  # quando aconteceu (não quando o job gravou)
 
       t.timestamps
+
+      # Os eventos que o analytics acompanha (Analytics::Event::TRACKED).
+      t.check_constraint "name IN ('assistant.question_asked', 'assistant.answer_generated', " \
+                         "'assistant.feedback_given', 'catalog.lesson.completed')", name: "analytics_events_name_tracked"
     end
 
     add_index :analytics_events, %i[name occurred_at]

@@ -8,14 +8,7 @@ module Analytics
     retry_on ActiveRecord::ConnectionNotEstablished, wait: :polynomially_longer, attempts: 5
 
     def perform(name, payload, occurred_at)
-      Event.create!(
-        name: name,
-        lesson_id: payload[:lesson_id],
-        student_id: payload[:student_id],
-        message_id: payload[:message_id],
-        data: payload,
-        occurred_at: occurred_at
-      )
+      Event.record(name, payload, occurred_at:)
     end
   end
 end

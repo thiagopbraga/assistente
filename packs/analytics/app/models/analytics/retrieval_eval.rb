@@ -23,8 +23,7 @@ module Analytics
       def false_positive_rate = ratio(off_topic.count { |outcome| outcome.found.any? }, off_topic.size)
 
       private
-
-      def ratio(part, total) = total.zero? ? nil : (part.to_f / total).round(3)
+        def ratio(part, total) = total.zero? ? nil : (part.to_f / total).round(3)
     end
 
     def self.load_cases(path)
@@ -36,7 +35,7 @@ module Analytics
       @k = k
     end
 
-    def call(cases)
+    def score(cases)
       outcomes = cases.map do |test_case|
         found = @search.call(test_case.question).first(@k)
         position = test_case.expected && found.index(test_case.expected)

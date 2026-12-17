@@ -26,6 +26,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100001) do
     t.datetime "updated_at", null: false
     t.index ["lesson_id"], name: "index_analytics_events_on_lesson_id"
     t.index ["name", "occurred_at"], name: "index_analytics_events_on_name_and_occurred_at"
+    t.check_constraint "name::text = ANY (ARRAY['assistant.question_asked'::character varying, 'assistant.answer_generated'::character varying, 'assistant.feedback_given'::character varying, 'catalog.lesson.completed'::character varying]::text[])", name: "analytics_events_name_tracked"
   end
 
   create_table "assistant_conversations", force: :cascade do |t|
@@ -34,6 +35,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["student_id", "lesson_id"], name: "index_assistant_conversations_on_student_id_and_lesson_id", unique: true
+  end
+
+  create_table "assistant_feedbacks", force: :cascade do |t|
+    t.bigint "message_id", null: false
+    t.boolean "helpful", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["message_id"], name: "index_assistant_feedbacks_on_message_id", unique: true
   end
 
   create_table "assistant_message_sources", force: :cascade do |t|
@@ -58,7 +67,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100001) do
     t.datetime "updated_at", null: false
     t.string "status"
     t.bigint "question_id"
-    t.boolean "helpful"
     t.index ["conversation_id"], name: "index_assistant_messages_on_conversation_id"
     t.index ["question_id"], name: "index_assistant_messages_on_question_id"
     t.check_constraint "(role::text = 'user'::text) = (status IS NULL)", name: "assistant_messages_status_only_for_answers"
@@ -141,6 +149,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100001) do
     t.index ["lesson_id"], name: "index_knowledge_documents_on_lesson_id", unique: true
   end
 
+  add_foreign_key "assistant_feedbacks", "assistant_messages", column: "message_id", on_delete: :cascade
   add_foreign_key "assistant_message_sources", "assistant_messages", column: "message_id"
   add_foreign_key "assistant_messages", "assistant_conversations", column: "conversation_id"
   add_foreign_key "assistant_messages", "assistant_messages", column: "question_id", on_delete: :nullify
