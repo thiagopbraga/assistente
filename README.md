@@ -125,3 +125,12 @@ A busca híbrida ganhou em todas as rodadas; o erro que sobra ("Como funciona o 
 - **A página de métricas usa HTTP Basic com um usuário só** (`ANALYTICS_USER`/`ANALYTICS_PASSWORD`). Em produção, ficaria atrás de um login de admin de verdade.
 - **Votos guardados no `assistant_feedbacks`, um por resposta:** o aluno pode mudar o voto, o analytics recebe um evento a cada voto e a métrica conta só o último de cada resposta.
 - **Avaliação com 18 perguntas** é pequena: serve para ver tendência, não diferenças de 1 ou 2 pontos.
+cat >> README.md <<'EOF'
+
+## Como evoluiria
+
+- **Produção:** Kamal (já vem no Rails 8) com Postgres gerenciado com pgvector. O Ollama em CPU não aguenta muitos alunos ao mesmo tempo: em produção, o `LlmGateway` e o `Embedder` apontariam para um provedor com GPU, **sem mudar nenhum outro arquivo** (as portas existem para isso).
+- **Escala:** a fila `assistant` ganha workers próprios (`JOB_CONCURRENCY`); se a ingestão crescer, o `knowledge` é o primeiro candidato a virar um serviço (ele já conversa por evento e por uma porta de busca).
+- **Qualidade:** aumentar o conjunto de ouro para 50 a 100 perguntas, tiradas das perguntas reais com "não útil" e "não encontrei"; testar um modelo de embeddings maior e um *reranker*; medir também a resposta (um modelo avaliando se a resposta é fiel aos trechos).
+- **Produto:** link da fonte abrindo o vídeo no tempo citado; resumo da aula; o assistente sugerir a próxima aula; login de verdade no lugar do cookie.
+- **Eventos:** id único por evento (idempotência no analytics) e, se um dia houver serviços separados, trocar o `EventBus` em processo por uma fila de mensagens, mantendo o mesmo contrato.
