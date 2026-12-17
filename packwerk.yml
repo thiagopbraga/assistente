@@ -1,0 +1,10 @@
+# Packwerk (OPCIONAL, Etapa 9): checa, por análise estática, quem usa constantes de quem.
+# Complementa o test/architecture/boundaries_test.rb. Rode com: bundle exec packwerk check
+include:
+  - "**/*.{rb,rake,erb}"
+exclude:
+  - "{bin,node_modules,script,tmp,vendor,log,storage}/**/*"
+package_paths:
+  - "."
+  - "packs/*"
+cache: true

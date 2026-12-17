@@ -1,0 +1,4 @@
+# Domínios só dependem do shared, nunca entre si.
+enforce_dependencies: true
+dependencies:
+  - packs/shared

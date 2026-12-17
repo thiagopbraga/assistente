@@ -42,6 +42,7 @@ Checagens:
 bin/rails test test packs       # testes (não chamam o Ollama: os modelos são trocados por falsos)
 bin/rubocop
 bin/rails zeitwerk:check
+bundle exec packwerk check       # fronteiras por análise estática (Packwerk, opcional)
 bin/rails analytics:eval:retrieval VERBOSE=1   # avaliação da busca (precisa do Ollama)
 ```
 

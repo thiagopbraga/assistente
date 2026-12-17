@@ -78,3 +78,5 @@ gem "catalog", path: "packs/catalog"
 gem "knowledge", path: "packs/knowledge"
 gem "assistant", path: "packs/assistant"
 gem "analytics", path: "packs/analytics"
+
+gem "packwerk", "~> 3.4", groups: [ :development, :test ]
