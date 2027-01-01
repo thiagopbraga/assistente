@@ -67,7 +67,7 @@ group :test do
   gem "selenium-webdriver"
 end
 
-gem "ruby_llm", "~> 2.2"
+gem "ruby_llm", "~> 2.3"
 gem "neighbor", "~> 1.2"
 
 gem "minitest-mock", "~> 5.27", group: :test
